@@ -379,12 +379,11 @@ Deliberately skipped — revisit only if it starts to matter:
 
 - **blender** — `achroma.xml` is a 1672-line interface theme; a mechanical
   role mirror would look wrong without visual tuning inside blender.
-- **stylus migration** — a Python builder now generates dark/light UserCSS from
-  the shared palette and pinned Catppuccin rules. The legacy backup remains
-  unchanged until browser review; 132 styles compile, while Codeberg and
-  PythonAnywhere are explicitly excluded pending adaptation of precompiled
-  dependencies. See [Achroma for Stylus](achroma-stylus.md) for the offline
-  chezmoi build, explicit upstream refresh, and remaining browser approval gate.
+- **stylus exceptions** — Codeberg and PythonAnywhere remain excluded pending
+  adaptation of precompiled dependencies. The other 132 styles compile in both
+  modes, and the user confirmed the new export works; the legacy export has been
+  removed. See [Achroma for Stylus](achroma-stylus.md) for the offline chezmoi
+  build and explicit upstream refresh.
 - **shareX** — no config captured in this repo.
 - **fcitx5** — linux-only and untestable on the current machines.
 

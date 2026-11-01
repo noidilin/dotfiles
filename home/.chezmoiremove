@@ -1,2 +1,3 @@
 .config/nushell/env/key.nu
 .config/nushell/autoload/commands/pbr-assets.nu
+.local/etc/stylus/achroma.json

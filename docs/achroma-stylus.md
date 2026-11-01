@@ -20,8 +20,9 @@ External image/font URLs used by website rules are not bundled.
 
 Unset XDG variables fall back to `~/.config`, `~/.local/share`, and `~/.cache`,
 including on Windows. The repository configures these variables on all platforms.
-The old `home/dot_local/etc/stylus/achroma.json` is retained unchanged during
-migration; it is **not** the new build output.
+The legacy export and hex-replacement command have been removed after the user
+confirmed the new export works. `.chezmoiremove` removes the old
+`~/.local/etc/stylus/achroma.json` on other machines during application.
 
 ## Palette contract
 
@@ -134,7 +135,8 @@ Nushell wrappers were exercised against a scratch config/output with spaces in
 its path; both Bash wrappers were also tested with a mise stub that overwrites
 XDG variables and asserts auto-installation is disabled. Windows templating was
 checked, but PowerShell execution remains unverified (pwsh is not installed).
-No main-browser import, visual approval, or hosted-library change has been performed.
+The user subsequently confirmed the new export works in Stylus. The hosted
+library remains unchanged; detailed per-site visual coverage is not recorded.
 
 ## Explicit exclusions
 
