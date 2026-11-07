@@ -100,7 +100,7 @@ description = "navigate right (vim/herdr)"
 name = "terminal"
 
 [theme.custom]
-accent = "{{ .c.acc00 }}"
+accent = "{{ if (get . "light") }}{{ .c.overlay1 }}{{ else }}{{ .c.mono14 }}{{ end }}"
 panel_bg = "reset"
 # Sidebar rows have independent backgrounds; do not inherit ANSI bright-black.
 active_row_bg = "{{ .c.surface0 }}"
