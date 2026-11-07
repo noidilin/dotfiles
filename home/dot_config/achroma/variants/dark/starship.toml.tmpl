@@ -1,3 +1,4 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- template "starship-achroma.toml" (dict
-      "c" .color.achroma.dark
-      "ink" (dict "frame" .color.achroma.dark.surface1)) -}}
+      "c" $palettes.dark
+      "ink" (dict "frame" $palettes.dark.surface1)) -}}

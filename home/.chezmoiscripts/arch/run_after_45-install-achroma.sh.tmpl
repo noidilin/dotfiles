@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+{{ if eq .chezmoi.os "linux" -}}
+config="${XDG_CONFIG_HOME:-$HOME/.config}/achroma"
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/achroma"
+MISE_AUTO_INSTALL=0 MISE_EXEC_AUTO_INSTALL=0 mise exec "python@{{ .mise.tools.python }}" -- python "$config/install.py" install --snapshot "$config/snapshot.json" --data "$data" --cache "$cache"
+{{ end -}}

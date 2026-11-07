@@ -1,4 +1,5 @@
-{{- $d := .color.achroma.dark -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- $d := $palettes.dark -}}
 {{- template "gh-dash-achroma.yml" (dict
       "c" $d
       "ink" (dict

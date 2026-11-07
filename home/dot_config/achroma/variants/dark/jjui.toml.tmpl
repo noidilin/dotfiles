@@ -1,3 +1,4 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- template "jjui-achroma.toml" (dict
-      "c" .color.achroma.dark
-      "ink" (dict "border" .color.achroma.dark.surface1)) -}}
+      "c" $palettes.dark
+      "ink" (dict "border" $palettes.dark.surface1)) -}}

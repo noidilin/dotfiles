@@ -1,1 +1,2 @@
-{{- template "posting-achroma.yaml" (dict "name" "achroma-current" "variant" "dark" "c" .color.achroma.dark) -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- template "posting-achroma.yaml" (dict "name" "achroma-current" "variant" "dark" "c" $palettes.dark) -}}

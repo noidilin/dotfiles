@@ -1,7 +1,8 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- template "tuxedo-achroma.toml" (dict
-      "c" .color.achroma.dark
+      "c" $palettes.dark
       "ink" (dict
-        "statusbar" .color.achroma.dark.base
-        "border" .color.achroma.dark.surface2
-        "cursorBg" .color.achroma.dark.surface0
-        "selectionBg" .color.achroma.dark.surface1)) -}}
+        "statusbar" $palettes.dark.base
+        "border" $palettes.dark.surface2
+        "cursorBg" $palettes.dark.surface0
+        "selectionBg" $palettes.dark.surface1)) -}}

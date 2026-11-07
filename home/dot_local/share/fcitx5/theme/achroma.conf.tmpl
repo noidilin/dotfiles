@@ -1,4 +1,5 @@
-{{- $d := .color.achroma.dark -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- $d := $palettes.dark -}}
 [LightMode]
 OverrideDefault=True
 HighlightColor={{ $d.mono24 }}

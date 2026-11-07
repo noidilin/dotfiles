@@ -1,6 +1,7 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- template "flow-launcher-achroma.xaml" (dict
-      "c" .color.achroma.dark
+      "c" $palettes.dark
       "ink" (dict
-        "surface" .color.achroma.dark.surface0
-        "faint" .color.achroma.dark.surface2
-        "hotkey" .color.achroma.dark.surface1)) -}}
+        "surface" $palettes.dark.surface0
+        "faint" $palettes.dark.surface2
+        "hotkey" $palettes.dark.surface1)) -}}

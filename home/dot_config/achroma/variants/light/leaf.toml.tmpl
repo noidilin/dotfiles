@@ -1,3 +1,4 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- /* Every line slot steps up one notch and the selection background to
    surface1: the mirrored values are nearly invisible on the light base because
    the light ramp is compressed at the background end. Measured against the
@@ -11,12 +12,12 @@
    of leaf's four built-in presets, and base16-ocean.light the only light
    syntect theme in the binary besides InspiredGitHub. */ -}}
 {{- template "leaf-achroma.toml" (dict
-      "c" .color.achroma.light
+      "c" $palettes.light
       "base" "arctic"
       "syntax" "base16-ocean.light"
       "ink" (dict
-        "border" .color.achroma.light.mono10
-        "hairline" .color.achroma.light.mono10
-        "frame" .color.achroma.light.overlay0
-        "rule" .color.achroma.light.mono12
-        "selectionBg" .color.achroma.light.surface1)) -}}
+        "border" $palettes.light.mono10
+        "hairline" $palettes.light.mono10
+        "frame" $palettes.light.overlay0
+        "rule" $palettes.light.mono12
+        "selectionBg" $palettes.light.surface1)) -}}

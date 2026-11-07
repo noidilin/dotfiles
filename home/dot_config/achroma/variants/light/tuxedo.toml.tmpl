@@ -1,3 +1,4 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- /* The line and fill slots step up one notch, because the mirrored values
    are nearly invisible on the light base -- the light ramp is compressed at
    the background end. The steps hold each surface's dark-variant weight over
@@ -8,9 +9,9 @@
    needs no step: base against mantle is the same faint lift in both variants
    (1.05:1 / 1.09:1), which is what `StatusLine` looks like in neovim too. */ -}}
 {{- template "tuxedo-achroma.toml" (dict
-      "c" .color.achroma.light
+      "c" $palettes.light
       "ink" (dict
-        "statusbar" .color.achroma.light.base
-        "border" .color.achroma.light.mono10
-        "cursorBg" .color.achroma.light.surface1
-        "selectionBg" .color.achroma.light.surface2)) -}}
+        "statusbar" $palettes.light.base
+        "border" $palettes.light.mono10
+        "cursorBg" $palettes.light.surface1
+        "selectionBg" $palettes.light.surface2)) -}}

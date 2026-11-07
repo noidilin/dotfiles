@@ -1,1 +1,2 @@
-{{- template "k9s-achroma.yaml" (dict "c" .color.achroma.dark) -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- template "k9s-achroma.yaml" (dict "c" $palettes.dark) -}}

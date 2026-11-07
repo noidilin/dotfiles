@@ -4,6 +4,11 @@ How the custom monochrome **achroma** theme supports both a dark and a light
 variant across every CLI/TUI/GUI tool in this repo, and how chezmoi and the
 shell switcher cooperate to toggle between them.
 
+Personal palette inputs are now provider-neutral: `home/.chezmoidata/theme.yml`
+selects `theme.source` (default `achroma`). Existing Achroma paths and application
+theme names remain compatibility names. See [personal theme sources](theme.md)
+for the schema, adding a provider, fixed-color exceptions and validation.
+
 This file is the mechanism. For *which rung of the palette a given piece of UI
 should take* — the foreground ladder, the chroma budget, the surface metrics and
 the direction-sensitive slots, digested from the neovim and wezterm configs —
@@ -65,8 +70,20 @@ of them to dark. That failure mode is gone.
 
 ### One palette, addressed by role
 
-`home/.chezmoidata/colors.yml` defines `color.achroma.dark` and
-`color.achroma.light`. Keys are **roles, not lightness**:
+`home/.chezmoidata/achroma.json` is a generated, noneditable consumer snapshot
+from the verified pinned `noidilin/achroma` release. It exposes the unchanged
+`color.achroma.dark` and `color.achroma.light` namespaces; `.achroma` records the
+schema, trusted release pin and resolved mappings. Update pin and snapshot together
+with `scripts/achroma/update.py`, never by editing colors. The canonical Achroma
+palette lives in Achroma. Personal templates use the validated `theme-palettes`
+helper to select `color.<theme.source>.dark/light`; another source has its own
+data key and does not replace the generated snapshot. The Stylus installer snapshot
+continues using only `.color.achroma` and `.achroma`, regardless of that selector.
+Templates never read installed releases or download at render time. Only Stylus
+installs native release artifacts in this bounded migration; all other theme
+bodies, personal configuration and switching stay here. See [personal theme
+sources](theme.md) and [the Stylus consumer runbook](achroma-stylus.md).
+Keys are **roles, not lightness**:
 
 - The mono ramp runs background-side → foreground-side over 26 rungs. Rungs
   with a role carry its name; the rungs between them keep `monoNN`. In the
@@ -102,8 +119,8 @@ light") needs the ordering that role names hide. This is the translation:
 
 The palette mirrors `wezterm/utils/palette-dark.lua` / `palette-light.lua`
 and neovim's `lush_theme/_primitive.lua` (separate repos) — keep them in
-sync when a color changes. The `mix*` keys live only here; neither repo uses
-them.
+sync when a color changes. The `mix*` keys are included in the release
+snapshot; neither external repo uses them.
 
 ### Per-tool template pattern
 
@@ -117,7 +134,8 @@ the files go. Each themed tool has:
    palette via `dict`:
 
 ```text
-{{ template "jjui-achroma.toml" (dict "c" .color.achroma.light ...) }}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{ template "jjui-achroma.toml" (dict "c" $palettes.light ...) }}
 ```
 
 Rendering a new variant is just passing the other palette.
@@ -382,8 +400,9 @@ Deliberately skipped — revisit only if it starts to matter:
 - **stylus exceptions** — Codeberg and PythonAnywhere remain excluded pending
   adaptation of precompiled dependencies. The other 132 styles compile in both
   modes, and the user confirmed the new export works; the legacy export has been
-  removed. See [Achroma for Stylus](achroma-stylus.md) for the offline chezmoi
-  build and explicit upstream refresh.
+  removed. See [Achroma for Stylus](achroma-stylus.md) for verified pinned-release
+  installation, manual import and rollback. Generation/upstream refresh now live
+  in the producer repository.
 - **shareX** — no config captured in this repo.
 - **fcitx5** — linux-only and untestable on the current machines.
 

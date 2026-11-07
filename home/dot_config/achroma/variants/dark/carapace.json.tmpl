@@ -1,1 +1,2 @@
-{{- template "carapace-achroma.json" (dict "c" .color.achroma.dark) -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- template "carapace-achroma.json" (dict "c" $palettes.dark) -}}

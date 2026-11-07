@@ -1,4 +1,5 @@
-{{- $c := .color.achroma.dark -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- $c := $palettes.dark -}}
 {{- template "ghostty-achroma" (dict "variant" "dark" "c" $c "ink" (dict
 	"cursorText" $c.mono25
 	"selection" $c.mono06

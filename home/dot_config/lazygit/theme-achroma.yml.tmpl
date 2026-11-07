@@ -1,3 +1,4 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- template "lazygit-achroma.yml" (dict
-      "c" .color.achroma.dark
-      "ink" (dict "selectionBg" .color.achroma.dark.surface0)) -}}
+      "c" $palettes.dark
+      "ink" (dict "selectionBg" $palettes.dark.surface0)) -}}

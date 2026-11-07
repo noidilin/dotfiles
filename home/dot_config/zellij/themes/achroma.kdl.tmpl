@@ -1,9 +1,10 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- /* Dark variant. Ink slots mirror the original hand-tuned values:
    selected ribbon fill mono14, unselected frame surface1. */ -}}
 {{- template "zellij-achroma.kdl" (dict
       "title" "Achroma"
       "name" "achroma"
-      "c" .color.achroma.dark
+      "c" $palettes.dark
       "ink" (dict
-        "ribbonSelectedBg" .color.achroma.dark.mono14
-        "frameUnselectedBase" .color.achroma.dark.surface1)) -}}
+        "ribbonSelectedBg" $palettes.dark.mono14
+        "frameUnselectedBase" $palettes.dark.surface1)) -}}

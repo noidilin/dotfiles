@@ -1,5 +1,6 @@
-{{- $d := .color.achroma.dark -}}
-{{- $l := .color.achroma.light -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- $d := $palettes.dark -}}
+{{- $l := $palettes.light -}}
 {
   "$schema": "https://zed.dev/schema/themes/v0.2.0.json",
   "name": "achroma",

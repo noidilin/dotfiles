@@ -1,1 +1,2 @@
-{{- template "eza-achroma.yml" (dict "c" .color.achroma.light) -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- template "eza-achroma.yml" (dict "c" $palettes.light) -}}

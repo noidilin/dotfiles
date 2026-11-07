@@ -1,5 +1,6 @@
-{{- $d := .color.achroma.dark }}
-{{- $l := .color.achroma.light -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- $d := $palettes.dark }}
+{{- $l := $palettes.light -}}
 if ($env:ACHROMA_VARIANT -eq 'light') {
 {{ template "psreadline-achroma.ps1" (dict "c" $l "ink" (dict
     "selection" $l.surface2

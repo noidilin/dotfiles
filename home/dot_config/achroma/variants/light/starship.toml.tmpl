@@ -1,5 +1,6 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- /* Prompt frame steps to mono10: the mirrored surface1 is nearly invisible on
    the light base because the light ramp is compressed at the background end. */ -}}
 {{- template "starship-achroma.toml" (dict
-      "c" .color.achroma.light
-      "ink" (dict "frame" .color.achroma.light.mono10)) -}}
+      "c" $palettes.light
+      "ink" (dict "frame" $palettes.light.mono10)) -}}

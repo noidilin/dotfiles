@@ -1,5 +1,6 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- /* Dark variant of the achroma.yazi flavor, rendered from the shared
    role-based template (formerly the external git repo noidilin/achroma.yazi,
    now archived). Icon overrides live in the shared template too, so they
    follow the variant. */ -}}
-{{- template "yazi-achroma-flavor.toml" (dict "c" .color.achroma.dark) -}}
+{{- template "yazi-achroma-flavor.toml" (dict "c" $palettes.dark) -}}

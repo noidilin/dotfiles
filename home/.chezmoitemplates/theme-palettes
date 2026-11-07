@@ -1,0 +1,52 @@
+{{- /* Personal palette contract v1; release installation does not use this selector. */ -}}
+{{- $theme := index . "theme" -}}
+{{- if not (kindIs "map" $theme) -}}
+  {{- fail "theme: expected a map with a source" -}}
+{{- end -}}
+{{- $source := index $theme "source" -}}
+{{- if not (kindIs "string" $source) -}}
+  {{- fail "theme.source: expected a nonempty string" -}}
+{{- end -}}
+{{- if eq (trim $source) "" -}}
+  {{- fail "theme.source: expected a nonempty string" -}}
+{{- end -}}
+{{- $colors := index . "color" -}}
+{{- if not (kindIs "map" $colors) -}}
+  {{- fail "color: expected a map of palette sources" -}}
+{{- end -}}
+{{- if not (hasKey $colors $source) -}}
+  {{- fail (printf "theme.source: unknown palette source %q" $source) -}}
+{{- end -}}
+{{- $palettes := index $colors $source -}}
+{{- if not (kindIs "map" $palettes) -}}
+  {{- fail (printf "theme source %q: expected dark and light palettes" $source) -}}
+{{- end -}}
+{{- if ne (len $palettes) 2 -}}
+  {{- fail (printf "theme source %q: expected exactly dark and light palettes" $source) -}}
+{{- end -}}
+{{- $roles := splitList " " "acc00 acc01 acc02 acc03 acc04 acc05 acc06 acc07 acc08 accDim00 accDim01 accDim02 accDim03 accDim04 accDim05 accDim06 accDim07 accDim08 base blue crust flamingo green lavender mantle maroon mauve mixBlue25 mixGreen10 mixGreen25 mixMauve25 mixPeach25 mixRed10 mixRed25 mixSky25 mono00 mono04 mono06 mono08 mono10 mono12 mono14 mono16 mono18 mono20 mono22 mono23 mono24 mono25 overlay0 overlay1 overlay2 peach pink red rosewater sapphire sky subtext0 subtext1 surface0 surface1 surface2 teal text yellow" -}}
+{{- range $variant := list "dark" "light" -}}
+  {{- if not (hasKey $palettes $variant) -}}
+    {{- fail (printf "theme source %q: missing %s palette" $source $variant) -}}
+  {{- end -}}
+  {{- $palette := index $palettes $variant -}}
+  {{- if not (kindIs "map" $palette) -}}
+    {{- fail (printf "theme source %q %s: expected a role map" $source $variant) -}}
+  {{- end -}}
+  {{- if ne (len $palette) (len $roles) -}}
+    {{- fail (printf "theme source %q %s: expected exactly 66 palette roles" $source $variant) -}}
+  {{- end -}}
+  {{- range $role := $roles -}}
+    {{- if not (hasKey $palette $role) -}}
+      {{- fail (printf "theme source %q %s: missing role %q" $source $variant $role) -}}
+    {{- end -}}
+    {{- $value := index $palette $role -}}
+    {{- if not (kindIs "string" $value) -}}
+      {{- fail (printf "theme source %q %s role %q: expected lowercase #rrggbb" $source $variant $role) -}}
+    {{- end -}}
+    {{- if not (regexMatch "^#[0-9a-f]{6}$" $value) -}}
+      {{- fail (printf "theme source %q %s role %q: expected lowercase #rrggbb" $source $variant $role) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $palettes | toJson -}}

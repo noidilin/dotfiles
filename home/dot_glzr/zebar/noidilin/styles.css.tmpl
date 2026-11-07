@@ -1,15 +1,16 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 @import 'https://www.nerdfonts.com/assets/css/webfont.css';
 
 :root {
 {{ template "zebar-achroma-vars.css" (dict
-     "c" .color.achroma.light
+     "c" $palettes.light
      "ink" (dict "crust" "#f2f2f2")) -}}
 }
 
 :root.dark {
 {{ template "zebar-achroma-vars.css" (dict
-     "c" .color.achroma.dark
-     "ink" (dict "crust" .color.achroma.dark.crust)) -}}
+     "c" $palettes.dark
+     "ink" (dict "crust" $palettes.dark.crust)) -}}
 }
 
 html {

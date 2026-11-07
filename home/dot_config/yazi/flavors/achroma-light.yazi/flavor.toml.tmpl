@@ -1,4 +1,5 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- /* Light variant of the achroma.yazi flavor. Rendered from the shared
    role-based template; icon overrides live in the shared template too, so
    they follow the variant. */ -}}
-{{- template "yazi-achroma-flavor.toml" (dict "c" .color.achroma.light) -}}
+{{- template "yazi-achroma-flavor.toml" (dict "c" $palettes.light) -}}

@@ -1,9 +1,10 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- /* Ink notes, from wezterm config/theme.lua: cursor text and selection
    need background-side tones; ansi black must stay dark and white light
    (white borrows the DARK palette's warm tones, already the right
    lightness); split needs a mid tone to stay visible. */ -}}
-{{- $c := .color.achroma.light -}}
-{{- $warm := .color.achroma.dark -}}
+{{- $c := $palettes.light -}}
+{{- $warm := $palettes.dark -}}
 {{- template "ghostty-achroma" (dict "variant" "light" "c" $c "ink" (dict
 	"cursorText" $c.mantle
 	"selection" $c.mono08

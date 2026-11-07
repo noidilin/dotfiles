@@ -1,5 +1,6 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- /* Borders step to mono10: the mirrored surface1 is nearly invisible on the
    light base because the light ramp is compressed at the background end. */ -}}
 {{- template "bottom-achroma.toml" (dict
-      "c" .color.achroma.light
-      "ink" (dict "border" .color.achroma.light.mono10 "selectionBg" .color.achroma.light.surface2)) -}}
+      "c" $palettes.light
+      "ink" (dict "border" $palettes.light.mono10 "selectionBg" $palettes.light.surface2)) -}}

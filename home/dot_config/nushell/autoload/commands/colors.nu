@@ -1,32 +1,35 @@
-def stylus-run [...args: string] {
-    let builder = ($env.XDG_CONFIG_HOME | path join 'achroma' 'stylus' 'build.py')
+# Release artifacts are installed, never generated in personal configuration.
+def stylus-run [operation: string] {
+    let config = ($env.XDG_CONFIG_HOME | path join 'achroma')
+    let data = $env.XDG_DATA_HOME
+    let cache = ($env.XDG_CACHE_HOME | path join 'achroma')
     with-env { MISE_AUTO_INSTALL: '0', MISE_EXEC_AUTO_INSTALL: '0' } {
-        mise exec -- python $builder ...$args
+        mise exec -- python ($config | path join 'install.py') $operation '--snapshot' ($config | path join 'snapshot.json') '--data' $data '--cache' $cache
     }
 }
 
-# Offline generation; upstream refresh is an explicit repository operation.
 def stylus-build [] {
-    let output = ($env.XDG_DATA_HOME | path join 'achroma' 'stylus')
-    let cache = ($env.XDG_CACHE_HOME | path join 'achroma' 'stylus')
-    stylus-run build '--output' $output '--cache' $cache
+    error make { msg: 'Local generation moved to noidilin/achroma. Use stylus-check or stylus-repair; see docs/achroma-stylus.md.' }
 }
 
 def stylus-update [] {
-    print --stderr 'stylus-update now builds offline. Edit browser-map.json for accent changes; see docs/achroma-stylus.md for upstream refresh.'
-    stylus-build
+    error make { msg: 'Update the reviewed release pin with scripts/achroma/update.py; see docs/achroma-stylus.md.' }
 }
 
 def stylus-examine [file?: path] {
     if $file == null {
-        stylus-run examine ($env.XDG_DATA_HOME | path join 'achroma' 'stylus' 'import.json')
+        open ($env.XDG_DATA_HOME | path join 'achroma' 'stylus' 'build-report.json')
     } else {
-        stylus-run examine $file
+        open $file
     }
 }
 
 def stylus-check [] {
-    stylus-run check '--output' ($env.XDG_DATA_HOME | path join 'achroma' 'stylus')
+    stylus-run verify
+}
+
+def stylus-repair [] {
+    stylus-run repair
 }
 
 def style-carapace [] {

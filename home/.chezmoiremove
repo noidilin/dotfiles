@@ -1,3 +1,18 @@
 .config/nushell/env/key.nu
 .config/nushell/autoload/commands/pbr-assets.nu
 .local/etc/stylus/achroma.json
+
+# Obsolete applied Stylus builder files only; retain live candidates and variant state.
+.config/achroma/stylus/browser-map.json
+.config/achroma/stylus/build.py
+.config/achroma/stylus/filters.py
+.config/achroma/stylus/palette.json
+.config/achroma/stylus/vendor/LICENSE
+.config/achroma/stylus/vendor/export.json
+.config/achroma/stylus/vendor/highlightjs-important.css
+.config/achroma/stylus/vendor/highlightjs.css
+.config/achroma/stylus/vendor/prism.css
+.config/achroma/stylus/vendor/pygments.css
+.config/achroma/stylus/vendor/std.less
+.config/achroma/stylus/vendor/upstream.lock.json
+.config/achroma/stylus/__pycache__/

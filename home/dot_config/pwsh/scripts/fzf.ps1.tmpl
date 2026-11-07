@@ -1,5 +1,6 @@
-{{- $d := .color.achroma.dark -}}
-{{- $l := .color.achroma.light -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- $d := $palettes.dark -}}
+{{- $l := $palettes.light -}}
 $achromaFzfColors = if ($env:ACHROMA_VARIANT -eq 'light') {
 @"
 --color=fg:{{ $l.mono18 }},fg+:{{ $l.text }},bg:-1,bg+:-1

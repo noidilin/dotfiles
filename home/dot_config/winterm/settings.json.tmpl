@@ -1,3 +1,4 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {
     "$help": "https://aka.ms/terminal-documentation",
     "$schema": "https://aka.ms/terminal-profiles-schema",
@@ -132,8 +133,8 @@
     },
     "schemes":
     [
-{{- $d := .color.achroma.dark }}
-{{- $l := .color.achroma.light }}
+{{- $d := $palettes.dark }}
+{{- $l := $palettes.light }}
 {{ template "winterm-achroma-scheme.json" (dict "name" "achroma" "c" $d "ink" (dict
     "black" $d.mono10
     "blackBright" $d.overlay1

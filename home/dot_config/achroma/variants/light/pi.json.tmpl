@@ -1,1 +1,2 @@
-{{- template "pi-achroma.json" (dict "name" "achroma-current" "c" .color.achroma.light) -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- template "pi-achroma.json" (dict "name" "achroma-current" "c" $palettes.light) -}}

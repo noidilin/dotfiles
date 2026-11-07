@@ -1,1 +1,2 @@
-{{- template "herdr-achroma.toml" (dict "c" .color.achroma.light "light" true) -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- template "herdr-achroma.toml" (dict "c" $palettes.light "light" true) -}}

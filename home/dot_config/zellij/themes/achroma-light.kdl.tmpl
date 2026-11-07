@@ -1,3 +1,4 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 {{- /* Light variant. Ink slots step off the mirrored roles because the light
    ramp is compressed at the background end: the selected ribbon fill uses
    mono12 to keep the dark variant's lightness step from the bar background,
@@ -6,7 +7,7 @@
 {{- template "zellij-achroma.kdl" (dict
       "title" "Achroma Light"
       "name" "achroma-light"
-      "c" .color.achroma.light
+      "c" $palettes.light
       "ink" (dict
-        "ribbonSelectedBg" .color.achroma.light.mono12
-        "frameUnselectedBase" .color.achroma.light.mono10)) -}}
+        "ribbonSelectedBg" $palettes.light.mono12
+        "frameUnselectedBase" $palettes.light.mono10)) -}}

@@ -1,1 +1,2 @@
-{{- template "bat-achroma.tmTheme" (dict "name" "Achroma" "class" "theme.dark.achroma" "c" .color.achroma.dark) -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- template "bat-achroma.tmTheme" (dict "name" "Achroma" "class" "theme.dark.achroma" "c" $palettes.dark) -}}

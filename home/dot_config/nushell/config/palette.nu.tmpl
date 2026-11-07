@@ -1,11 +1,12 @@
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
 export def main [] {
   let dark = {
-{{- range $k, $v := .color.achroma.dark }}
+{{- range $k, $v := $palettes.dark }}
     {{ $k }}: '{{ $v }}'
 {{- end }}
   }
   let light = {
-{{- range $k, $v := .color.achroma.light }}
+{{- range $k, $v := $palettes.light }}
     {{ $k }}: '{{ $v }}'
 {{- end }}
   }
