@@ -1,0 +1,8 @@
+{
+  "font": "CommitMono Nerd Font Mono",
+  "font_size": 14,
+  "font_weight": 400,
+  "terminal_line_height": 1.3,
+  "theme": { "light": "achroma-light", "dark": "achroma" },
+  "pane_scrollbars": false
+}

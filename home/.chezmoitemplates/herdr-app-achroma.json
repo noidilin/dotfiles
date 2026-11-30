@@ -1,0 +1,37 @@
+{{- /* UI colors follow herdr-achroma.toml (the TUI): one flat background
+   (panel_bg = reset), surface0 rows, surface2 borders, and the TUI's agent
+   status colors (working yellow, blocked red, done teal, idle green). */ -}}
+{
+  "background": "{{ .c.mantle }}",
+  "foreground": "{{ .c.text }}",
+  "selection": "{{ .ink.selection }}",
+  "cursor": "{{ .c.subtext0 }}",
+  "ansi": [
+    "{{ .ink.black }}", "{{ .c.red }}", "{{ .c.green }}", "{{ .c.peach }}",
+    "{{ .c.blue }}", "{{ .c.mauve }}", "{{ .c.sapphire }}", "{{ .ink.white }}",
+    "{{ .ink.blackBright }}", "{{ .c.maroon }}", "{{ .c.teal }}", "{{ .c.yellow }}",
+    "{{ .c.lavender }}", "{{ .c.pink }}", "{{ .c.sky }}", "{{ .ink.whiteBright }}"
+  ],
+  "colors": {
+    "canvas": "{{ .c.mantle }}",
+    "chrome": "{{ .c.mantle }}",
+    "surface": "{{ .c.base }}",
+    "popover": "{{ .c.base }}",
+    "raised": "{{ .c.surface0 }}",
+    "hover": "{{ .c.surface0 }}",
+    "selected": "{{ .c.surface0 }}",
+    "input": "{{ .c.surface0 }}",
+    "border": "{{ .c.surface2 }}",
+    "muted": "{{ .c.subtext0 }}",
+    "dim": "{{ .c.overlay1 }}",
+    "accent": "{{ .ink.accent }}",
+    "accent_foreground": "{{ .c.crust }}",
+    "solid": "{{ .c.text }}",
+    "solid_foreground": "{{ .c.mantle }}",
+    "working": "{{ .c.peach }}",
+    "blocked": "{{ .c.red }}",
+    "done": "{{ .c.sapphire }}",
+    "idle": "{{ .c.green }}",
+    "unknown": "{{ .c.surface2 }}"
+  }
+}

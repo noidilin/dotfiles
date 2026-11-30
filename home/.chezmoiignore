@@ -73,6 +73,8 @@ FlexASIO.toml
 .config/karabiner/
 .config/zellij/
 .config/herdr/
+.config/herdr-app/
+.config/herdr-core/
 .config/achroma/variants/*/herdr.toml
 .config/omniwm/
 .local/etc/antinote/

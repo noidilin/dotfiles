@@ -1,0 +1,11 @@
+{{- /* Same ink as ghostty/themes/achroma-light.tmpl, so the app matches Ghostty. */ -}}
+{{- $palettes := includeTemplate "theme-palettes" . | fromJson -}}
+{{- $c := $palettes.light -}}
+{{- $warm := $palettes.dark -}}
+{{- template "herdr-app-achroma.json" (dict "c" $c "ink" (dict
+	"selection" $c.mono08
+	"black" $c.subtext1
+	"blackBright" $c.overlay2
+	"white" $warm.acc06
+	"accent" $c.overlay1
+	"whiteBright" $warm.acc07)) -}}
