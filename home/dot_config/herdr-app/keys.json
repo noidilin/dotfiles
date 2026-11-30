@@ -35,7 +35,7 @@
     "shift-f2": "space.rename",
     "cmd-/": "app.help",
     "cmd-shift-/": "app.help",
-    "cmd-b": "layout.toggle:sidebar",
+    "cmd-b": "tui-keys.sidebar",
     "cmd-=": "app.zoom_in",
     "cmd-+": "app.zoom_in",
     "cmd--": "app.zoom_out",
@@ -58,8 +58,13 @@
     "ctrl-7": "space.select:7",
     "ctrl-8": "space.select:8",
     "ctrl-9": "space.select:9",
-    "ctrl-q": "mod.open:prefix",
-    "ctrl-,": "mod.open:picker"
+    "ctrl-q": "prefix.open",
+    "ctrl-,": "mod.open:picker",
+    "ctrl-h": "tui-keys.left",
+    "ctrl-j": "tui-keys.down",
+    "ctrl-k": "tui-keys.up",
+    "ctrl-l": "tui-keys.right",
+    "f3": "app.palette"
   },
   "terminal": {
     "cmd-f": "terminal.search",
@@ -73,8 +78,13 @@
     "cmd-left": "send:\u0001",
     "cmd-right": "send:\u0005",
     "cmd-backspace": "send:\u0015",
-    "ctrl-q": "mod.open:prefix",
-    "ctrl-,": "mod.open:picker"
+    "ctrl-q": "prefix.open",
+    "ctrl-,": "mod.open:picker",
+    "ctrl-h": "tui-keys.left",
+    "ctrl-j": "tui-keys.down",
+    "ctrl-k": "tui-keys.up",
+    "ctrl-l": "tui-keys.right",
+    "f3": "app.palette"
   },
   "mod:prefix": {
     "ctrl-q": "prefix.send-prefix"
