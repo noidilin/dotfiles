@@ -107,33 +107,49 @@
           }
         },
         {
-          "id": "main",
-          "type": "block",
-          "content": {
-            "tab": "active",
-            "pane": {
-              "background": "background",
-              "border": {
-                "width": 1,
-                "color": "border"
-              },
-              "focus": {
-                "width": 1,
-                "color": "accent"
-              },
-              "radius": 0,
-              "gap": 0,
-              "lone": true
-            }
-          },
-          "floating": [
+          "id": "main-row",
+          "type": "row",
+          "resizable": false,
+          "children": [
             {
-              "id": "which-key",
+              "id": "main",
+              "type": "block",
               "content": {
-                "mod": "prefix"
+                "tab": "active",
+                "pane": {
+                  "background": "background",
+                  "border": {
+                    "width": 1,
+                    "color": "border"
+                  },
+                  "focus": {
+                    "width": 1,
+                    "color": "accent"
+                  },
+                  "radius": 0,
+                  "gap": 0,
+                  "lone": true
+                }
               },
-              "edge": "bottom",
-              "align": "end"
+              "floating": [
+                {
+                  "id": "which-key",
+                  "content": {
+                    "mod": "prefix"
+                  },
+                  "edge": "bottom",
+                  "align": "end"
+                }
+              ]
+            },
+            {
+              "id": "main-gap",
+              "type": "column",
+              "size": {
+                "px": 8
+              },
+              "resizable": false,
+              "children": []
             }
           ]
         },
