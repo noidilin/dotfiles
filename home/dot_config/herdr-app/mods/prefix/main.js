@@ -9,17 +9,22 @@
 //
 // The hint stays hidden for DELAY_MS, so a fast Ctrl+Q <key> never flashes it.
 // Ctrl+Q Ctrl+Q sends a literal Ctrl+Q through `hc keys`.
+//
+// Ctrl+Q s is a resize mode, like the TUI's resize_mode: h/j/k/l (or the
+// arrows) move the focused pane's border until Esc, Enter or q.
+//
+// Ctrl+Q y (or e) opens the focused terminal's scrollback in nvim, like the
+// TUI's copy_mode/edit_scrollback and `wlog` for wezterm. See scrollbackArgv().
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { focused, hc, layout, nextCommand, run, setShared, shared, theme, window } from "herdr";
 
 const PREFIX = "ctrl+q";
 const DELAY_MS = 200;
-const REPEAT_MS = 500;
 const WIDTH = 1040;
 const FOCUS_CHECK_MS = 150;
 
-// Each group is one column. Entries: [keys, label, command, args, repeatable].
+// Each group is one column. Entries: [keys, label, command, args].
 // Keys match the typed character, so "T" is shift+t and "&" is shift+7; the
 // first key is the one shown.
 const GROUPS = [
@@ -38,18 +43,8 @@ const GROUPS = [
     [["x"], "close", "pane.close"],
     [["z"], "zoom", "pane.zoom"],
     [["P"], "rename", "pane.rename"],
-  ]],
-  ["focus", [
-    [["h", "left"], "left", "pane.go", { direction: "left" }],
-    [["j", "down"], "down", "pane.go", { direction: "down" }],
-    [["k", "up"], "up", "pane.go", { direction: "up" }],
-    [["l", "right"], "right", "pane.go", { direction: "right" }],
-  ]],
-  ["resize", [
-    [["H"], "left", "pane.resize", { direction: "left" }, true],
-    [["J"], "down", "pane.resize", { direction: "down" }, true],
-    [["K"], "up", "pane.resize", { direction: "up" }, true],
-    [["L"], "right", "pane.resize", { direction: "right" }, true],
+    [["s"], "resize mode", "resize"],
+    [["y", "e"], "scrollback", "scrollback"],
   ]],
   ["spaces", [
     [["g", "w"], "go to", "mod.open", { name: "picker-tui" }],
@@ -63,14 +58,42 @@ const GROUPS = [
     [["d"], "minimize", "window.minimize"],
     [[":"], "commands", "app.palette"],
   ]],
+  // Each opens a new tab named after the program, in the focused terminal's folder.
+  // Spaces are ctrl-1..9 and agents ctrl-shift-1..9 in keys.json.
+  ["launch", [
+    [["1"], "yazi", "launch", { argv: ["yazi"] }],
+    [["2"], "nvim", "launch", { argv: ["nvim"] }],
+    [["3"], "lazygit", "launch", { argv: ["lazygit"] }],
+    [["4"], "lazydocker", "launch", { argv: ["lazydocker"] }],
+    [["5"], "k9s", "launch", { argv: ["k9s"] }],
+  ]],
 ];
-const TAB_DIGITS = ["1-9", "tab 1-9"];
 
 const BY_KEY = new Map();
 for (const [, entries] of GROUPS)
-  for (const [keys, label, command, args = {}, repeatable = false] of entries)
-    for (const key of keys) BY_KEY.set(key, { label, command, args, repeatable });
-for (let i = 1; i <= 9; i++) BY_KEY.set(String(i), { label: `tab ${i}`, command: "tab.select", args: { index: i } });
+  for (const [keys, label, command, args = {}] of entries)
+    for (const key of keys) BY_KEY.set(key, { label, command, args });
+
+// Resize mode: each press moves the nearest border 40px (pane.resize's default).
+const RESIZE = { h: "left", j: "down", k: "up", l: "right", left: "left", down: "down", up: "up", right: "right" };
+
+// The scrollback tab: the last SCROLLBACK_LINES lines in nvim, opened at the
+// end, from the temp dir so no project config loads. On quit the file goes
+// and the tab ends its own terminal (HC_TERMINAL_ID), which closes the tab.
+// The first read of a long history takes a few seconds while core stitches it.
+const SCROLLBACK_LINES = 5000;
+function scrollbackArgv(terminal) {
+  const script = [
+    `print "reading scrollback…"`,
+    `let file = ($nu.temp-dir | path join $"herdr-scrollback-(date now | format date '%Y%m%d-%H%M%S').txt")`,
+    `^hc read --json --lines ${SCROLLBACK_LINES} ${JSON.stringify(terminal)} | from json | get text | save --raw --force $file`,
+    `cd $nu.temp-dir`,
+    `^nvim + $file`,
+    `rm -f $file`,
+    `^herdr-app do terminal.kill --terminal $env.HC_TERMINAL_ID | ignore`,
+  ];
+  return ["nu", "-c", script.join("; ")];
+}
 
 // The slim rail, as in mods/tui-keys (mods can't import each other).
 function find(node, id) {
@@ -87,31 +110,28 @@ function toggleSidebar() {
   const narrow = width < 160;
   if (!narrow) setShared("sidebar.width", width);
   setShared("sidebar.collapsed", !narrow);
-  const rail = window()?.platform === "macos" ? 76 : 44;
+  const rail = 44;
   run("layout.resize", { id: "sidebar", px: narrow ? (shared("sidebar.width") ?? 240) : rail });
 }
 
-function forwardKey(e, key) {
-  if (["enter", "tab", "backspace", "left", "right", "up", "down", "space"].includes(e.key)) return e.key;
-  if (key === " ") return "space";
-  if (/^[A-Z]$/.test(key)) return `shift+${key.toLowerCase()}`;
-  if (key.length === 1 && "abcdefghijklmnopqrstuvwxyz0123456789`\\[],=-.';/".includes(key)) return key === "\\" ? "backslash" : key;
-  return null;
-}
 
 export default class Prefix extends View {
   init(_props, cx) {
     this.handle = cx.focus_handle();
     this.active = false;
     this.shown = false;
-    this.repeat = false;
+    this.resizing = false;
     this.generation = 0;
     cx.spawn(async (cx) => {
       this.cx = cx; // redraws this copy from timers and close()
       for (;;) {
         const command = await nextCommand();
         if (command === "open") this.open(cx);
-        else if (command === "send-prefix") this.send(PREFIX, cx);
+        // keys.json sends this for ctrl-q while the hint has the keyboard; in a mode it leaves.
+        else if (command === "send-prefix") {
+          if (this.resizing) this.close();
+          else this.send(PREFIX, cx);
+        }
       }
     });
   }
@@ -121,9 +141,10 @@ export default class Prefix extends View {
     const at = focused();
     this.pane = at?.pane ?? null;
     this.terminal = at?.terminal ?? null;
+    this.cwd = at?.cwd ?? null;
     this.active = true;
     this.shown = false;
-    this.repeat = false;
+    this.resizing = false;
     const generation = ++this.generation;
     this.handle.focus();
     cx.timer.after(DELAY_MS, () => {
@@ -148,7 +169,7 @@ export default class Prefix extends View {
     if (!this.active) return;
     this.active = false;
     this.shown = false;
-    this.repeat = false;
+    this.resizing = false;
     this.generation++;
     if (restore && this.pane) run("pane.focus", { pane: this.pane });
     this.cx?.notify();
@@ -169,33 +190,36 @@ export default class Prefix extends View {
   key(e, cx) {
     cx.stop_propagation();
     const m = e.modifiers;
-    if (e.key === "escape" || (e.key === "backspace" && !this.repeat)) return this.close();
-    if (m.control && e.key === "q") return this.send(PREFIX, cx);
     const plain = !m.control && !m.alt && !m.platform;
+    if (this.resizing) return this.resize(e, plain);
+    if (e.key === "escape" || e.key === "backspace") return this.close();
+    if (m.control && e.key === "q") return this.send(PREFIX, cx);
     const key = plain ? (e.key_char ?? (m.shift && e.key.length === 1 ? e.key.toUpperCase() : e.key)) : e.key;
     const binding = plain && BY_KEY.get(key);
-    if (!binding) {
-      const forwarded = this.repeat && plain && forwardKey(e, key);
-      if (forwarded) return this.send(forwarded, cx);
-      return this.close();
-    }
-    if (binding.repeatable) {
-      // Keep the keyboard for repeats; name the pane, since the hint holds focus.
-      run(binding.command, this.pane ? { ...binding.args, pane: this.pane } : binding.args);
-      this.repeat = true;
+    if (!binding) return this.close();
+    if (binding.command === "resize") {
+      // Keep the keyboard until Esc; the hint shows the mode at once.
+      this.resizing = true;
       this.shown = true;
-      const generation = ++this.generation;
-      cx.timer.after(REPEAT_MS, () => {
-        if (this.generation === generation) this.close();
-      });
-      this.watchFocus(cx, generation);
       cx.notify();
       return;
     }
     // Give the keyboard back first, so the command acts where you were.
     this.close();
     if (binding.command === "sidebar") toggleSidebar();
+    else if (binding.command === "scrollback") {
+      if (this.terminal) run("tab.new", { name: "scrollback", argv: scrollbackArgv(this.terminal) });
+    } else if (binding.command === "launch")
+      run("tab.new", { name: binding.label, argv: binding.args.argv, ...(this.cwd ? { folder: this.cwd } : {}) });
     else run(binding.command, binding.args);
+  }
+
+  // Other keys are ignored, so a stray press doesn't end the mode.
+  resize(e, plain) {
+    if (["escape", "enter", "q"].includes(e.key) || (e.modifiers.control && e.key === "q")) return this.close();
+    const direction = plain && RESIZE[e.key];
+    // Name the pane, since this block holds the keyboard.
+    if (direction) run("pane.resize", this.pane ? { direction, pane: this.pane } : { direction });
   }
 
   row(t, key, label) {
@@ -209,16 +233,21 @@ export default class Prefix extends View {
     const root = div().id("prefix").track_focus(this.handle).on_key_down((e, cx) => this.key(e, cx));
     if (!this.shown) return root;
     const t = theme();
+    if (this.resizing)
+      return root.px(16).py(8).text_color(t.foreground).text_size(13)
+        .child(h_flex().gap(16).items_center()
+          .child(div().text_color(t.accent).font_semibold().child("resize"))
+          .child(h_flex().gap(16).children([["h", "left"], ["j", "down"], ["k", "up"], ["l", "right"]]
+            .map(([key, label]) => this.row(t, key, label))))
+          .child(div().text_color(t.dim).child("esc/⏎/q done")));
     const columns = GROUPS.map(([title, entries]) =>
       v_flex().flex_1().min_w(0).gap(2)
         .child(div().h(20).text_color(t.dim).child(`+${title}`))
-        .children(entries.map(([keys, label]) => this.row(t, keys[0], label)))
-        .children(title === "tabs" ? [this.row(t, TAB_DIGITS[0], TAB_DIGITS[1])] : []));
+        .children(entries.map(([keys, label]) => this.row(t, keys[0], label))));
     return root.w(WIDTH).px(16).py(8).text_color(t.foreground).text_size(13)
       .child(v_flex().gap(8)
         .child(h_flex().justify_between()
-          .child(h_flex().gap(8).child(div().text_color(t.accent).font_semibold().child("ctrl-q"))
-            .child(div().text_color(t.muted).child(this.repeat ? `resize · repeat ${REPEAT_MS}ms` : "")))
+          .child(div().text_color(t.accent).font_semibold().child("ctrl-q"))
           .child(div().text_color(t.dim).child("esc/⌫ close · ^q send ctrl-q")))
         .child(h_flex().items_start().gap(24).children(columns)));
   }
