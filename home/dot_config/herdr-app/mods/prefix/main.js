@@ -17,7 +17,7 @@
 // TUI's copy_mode/edit_scrollback and `wlog` for wezterm. See scrollbackArgv().
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { focused, hc, layout, nextCommand, run, setShared, shared, theme, window } from "herdr";
+import { focused, hc, home, layout, nextCommand, run, setShared, shared, theme, window } from "herdr";
 
 const PREFIX = "ctrl+q";
 const DELAY_MS = 200;
@@ -93,6 +93,14 @@ function scrollbackArgv(terminal) {
     `^herdr-app do terminal.kill --terminal $env.HC_TERMINAL_ID | ignore`,
   ];
   return ["nu", "-c", script.join("; ")];
+}
+
+// tab.new {argv} wraps the program in the macOS login shell, which takes over
+// when it quits (/bin/zsh -lic '"$@"; exec "$0" -li'). Run it from nu -e so
+// quitting lands at a nu prompt; env as in herdr-core/config.toml.
+const NU = "/opt/homebrew/bin/nu";
+function inNu(argv) {
+  return ["/usr/bin/env", `XDG_CONFIG_HOME=${home()}/.config`, `SHELL=${NU}`, NU, "-e", argv.join(" ")];
 }
 
 // The slim rail, as in mods/tui-keys (mods can't import each other).
@@ -210,7 +218,7 @@ export default class Prefix extends View {
     else if (binding.command === "scrollback") {
       if (this.terminal) run("tab.new", { name: "scrollback", argv: scrollbackArgv(this.terminal) });
     } else if (binding.command === "launch")
-      run("tab.new", { name: binding.label, argv: binding.args.argv, ...(this.cwd ? { folder: this.cwd } : {}) });
+      run("tab.new", { name: binding.label, argv: inNu(binding.args.argv), ...(this.cwd ? { folder: this.cwd } : {}) });
     else run(binding.command, binding.args);
   }
 

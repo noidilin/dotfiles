@@ -3,5 +3,6 @@
 #
 # Core starts terminals with only the login's variables, and nushell on macOS
 # looks in ~/Library/Application Support without XDG_CONFIG_HOME, so set it
-# here the same way ghostty/config does.
-shell = ["/usr/bin/env", "XDG_CONFIG_HOME={{ .chezmoi.homeDir }}/.config", "/opt/homebrew/bin/nu"]
+# here the same way ghostty/config does. SHELL too: it is the login's (/bin/zsh),
+# and programs that open a shell (yazi, nvim :terminal, lazygit) read it.
+shell = ["/usr/bin/env", "XDG_CONFIG_HOME={{ .chezmoi.homeDir }}/.config", "SHELL=/opt/homebrew/bin/nu", "/opt/homebrew/bin/nu"]
