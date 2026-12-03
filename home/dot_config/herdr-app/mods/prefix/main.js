@@ -52,7 +52,7 @@ const GROUPS = [
     [["L"], "right", "pane.resize", { direction: "right" }, true],
   ]],
   ["spaces", [
-    [["g", "w"], "go to", "mod.open", { name: "picker" }],
+    [["g", "w"], "go to", "mod.open", { name: "picker-tui" }],
     [["N"], "new", "space.new"],
     [["W"], "rename", "space.rename"],
     [["D"], "close", "space.close"],
