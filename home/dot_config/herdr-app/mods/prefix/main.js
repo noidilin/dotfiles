@@ -63,9 +63,10 @@ const GROUPS = [
   ["launch", [
     [["1"], "yazi", "launch", { argv: ["yazi"] }],
     [["2"], "nvim", "launch", { argv: ["nvim"] }],
-    [["3"], "lazygit", "launch", { argv: ["lazygit"] }],
-    [["4"], "lazydocker", "launch", { argv: ["lazydocker"] }],
-    [["5"], "k9s", "launch", { argv: ["k9s"] }],
+    [["3"], "leaf", "launch", { argv: ["leaf", "-w"] }],
+    [["4"], "lazygit", "launch", { argv: ["lazygit"] }],
+    [["5"], "lazydocker", "launch", { argv: ["lazydocker"] }],
+    [["6"], "k9s", "launch", { argv: ["k9s"] }],
   ]],
 ];
 
