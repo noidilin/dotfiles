@@ -1,14 +1,15 @@
-// Go to a tab, with a glimpse of what each space and tab is doing. A clone of
-// the shipped `picker`. Spaces with something that needs you come first, quiet
-// spaces (no agent running) fold into "earlier". Type to filter, ↑/↓ and Enter
-// to go, ctrl+d to close a tab, Esc to leave. Last rows: new work (a tab here,
-// a space on this computer or on each connected machine).
+// Go to a tab by what you know about it. A clone of the shipped `picker`.
 //
-// Space header: avatar, name, @machine, branch ↑ahead ↓behind, a status tally.
-// Tab row: glyph, name, state and for how long; then what its panes run, its
-// cwd and its branch when that differs from the space's. The selected row adds
-// the last line its agent (or first terminal) printed, read with `hc read`.
-// Monochrome: status is glyph and weight, never color.
+// One list of tabs, grouped by a lens: Status (needs you, finished, working,
+// idle, no agent), Program (what its main pane runs), Space, or Machine (only
+// with remote spaces). Tab / shift-Tab switch lens. Typing filters; property
+// filters narrow it: is:done app:nvim in:kgi cwd:ase br:feat on:mini. Tab after
+// "key:" completes the value from what's there. ↑/↓ move, Enter goes, ⇧Enter
+// peeks (the tab's screen, live and read-only, in the menu; Esc goes back),
+// ctrl-g jumps to the next tab that needs you, ctrl-d closes a tab, Esc clears
+// the search, then leaves. The selected row shows its agent's (or first
+// terminal's) last screen line, read with `hc read`. Monochrome: status is
+// glyph and weight, never color.
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
@@ -51,7 +52,27 @@ function spaceAvatar(name) {
 
 const RANK = { blocked: 0, done: 1, working: 2, idle: 3 };
 const PEEK_FRESH = 3000;
+const PEEK_LIVE = 1000;
+const KEYS_VERSION = "tab+escape";
 const GIT_FRESH = 30000;
+const HERE = "this computer";
+
+const LENSES = [
+  { key: "status", label: "Status" },
+  { key: "program", label: "Program" },
+  { key: "space", label: "Space" },
+  { key: "machine", label: "Machine" },
+];
+
+// Status groups, in order, with the words is: accepts for each.
+const STATUS = [
+  { key: "blocked", label: "NEEDS YOU", words: ["blocked", "needs", "waiting"] },
+  { key: "done", label: "FINISHED", words: ["done", "finished"] },
+  { key: "working", label: "WORKING", words: ["working", "busy", "running"] },
+  { key: "idle", label: "IDLE", words: ["idle"] },
+  { key: "none", label: "NO AGENT", words: ["none", "quiet"] },
+];
+const FILTER = /^(is|app|in|cwd|br|on):(.*)$/;
 
 // Home folders read as ~, here and on other machines.
 const tilde = (p) => (p ? p.replace(/^\/(?:Users|home)\/[^/]+(?=\/|$)/, "~") : "");
@@ -67,6 +88,7 @@ function ago(ms) {
 
 // "claude", "nvim", "lazygit"; generic keys (a shell, an unlisted program) by name.
 function progLabel(p) {
+  if (!p) return "?";
   if (!p.terminal) return p.mod ?? p.title ?? "mod";
   const k = p.program?.key;
   return (!k || k === "shell" || k === "program" || k === "agent" ? p.program?.name : k) || "?";
@@ -95,30 +117,90 @@ function lastLine(text) {
   for (let i = lines.length - 1; i >= Math.max(0, lines.length - 12); i--) if (isRule(lines[i])) end = i;
   for (let i = end - 1; i >= 0; i--) {
     const l = lines[i].trim();
-    if (!l || isRule(l) || /^[✻✢✳✶✽*·]\s+\S+ for \d/.test(l) || /^⎿?\s*Tip:/.test(l)) continue;
+    // A line pushed far right is a notice ("Update available · …"), not output.
+    const rightAligned = lines[i].length - lines[i].trimStart().length >= 30;
+    if (!l || rightAligned || isRule(l) || /^[✻✢✳✶✽*·]\s+\S+ for \d/.test(l) || /^⎿?\s*Tip:/.test(l)) continue;
     return l.replace(/^[⏺●⎿│✻✢✳✶✽*·]\s*/, "").replace(/\s{3,}/g, "  ").slice(0, 240);
   }
   return "";
 }
 
+// The screen as lines, for the in-menu peek: no escapes, no trailing blank lines.
+function screenLines(text) {
+  const lines = text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "").split("\n").map((l) => l.replace(/\s+$/, ""));
+  while (lines.length && !lines[lines.length - 1]) lines.pop();
+  return lines.slice(-60);
+}
+
+// "is:done app:claude raydium" → property filters and plain words, lowercased.
+function parseQuery(text) {
+  const q = { is: [], app: [], in: [], cwd: [], br: [], on: [], words: [] };
+  for (const tok of text.toLowerCase().split(/\s+/).filter(Boolean)) {
+    const m = FILTER.exec(tok);
+    if (m) {
+      if (m[2]) q[m[1]].push(m[2]);
+    } else q.words.push(tok);
+  }
+  return q;
+}
+
+const statusOf = (item) => item.ctx.status ?? "none";
+const machineOf = (item) => item.w.machine ?? HERE;
+
+function matches(item, q) {
+  const has = (vals, test) => vals.every(test);
+  const progs = item.tabPanes.map((p) => progLabel(p).toLowerCase());
+  const cwd = tilde(item.main?.cwd).toLowerCase();
+  const branch = (item.main?.branch ?? item.w.branch ?? "").toLowerCase();
+  if (!has(q.is, (v) => STATUS.find((s) => s.key === statusOf(item))?.words.some((w) => w.startsWith(v)))) return false;
+  if (!has(q.app, (v) => progs.some((p) => p.includes(v)))) return false;
+  if (!has(q.in, (v) => item.w.name.toLowerCase().includes(v))) return false;
+  if (!has(q.cwd, (v) => cwd.includes(v))) return false;
+  if (!has(q.br, (v) => branch.includes(v))) return false;
+  if (!has(q.on, (v) => machineOf(item).toLowerCase().includes(v))) return false;
+  const hay = [item.ctx.name, item.w.name, ...progs, cwd, branch, ...item.mine.map((a) => a.title ?? "")].join(" ").toLowerCase();
+  return q.words.every((w) => hay.includes(w));
+}
+
 export default class Picker extends View {
   init(_props, cx) {
     this.filter = "";
-    this.input = InputState.new({ placeholder: "Go to a tab, space or agent…" });
+    this.lens = "status";
+    this.input = InputState.new({ placeholder: "Go to…   is:  app:  in:  cwd:  br:  on:" });
     this.input.on("change", (_e, cx) => {
       this.filter = this.input.value();
-      this.at = this.filter ? Math.max(0, this.rows().filter(r => r.kind !== "head").findIndex(r => r.kind === "ctx")) : 0;
+      if (this.filter !== this.completion?.last) this.completion = null;
+      this.at = Math.max(0, this.pickable().findIndex((r) => r.kind === "ctx"));
       cx.notify();
     });
-    this.input.on("submit", (_e, cx) => this.go(this.rows().filter(r => r.kind !== "head")[this.at], cx));
+    this.input.on("submit", (e, cx) => {
+      const r = this.pickable()[this.at];
+      if (!e.shift) return this.go(r, cx);
+      // ⇧⏎ toggles the peek: the selected tab's screen, read-only, inside the menu.
+      this.peeking = !this.peeking && r?.kind === "ctx";
+      cx.notify();
+    });
+    // Tab is the window's focus-next and Esc closes the popup, both before a key
+    // handler sees them, unless something nearer binds them: bind them to this
+    // menu's own actions, in its own key context. The keymap is app-wide and
+    // outlives the popup, so install it once per set of keys.
+    if (globalThis.__pickerTuiKeys !== KEYS_VERSION) {
+      cx.bind_keys([
+        { keystroke: "tab", action: "picker_tui_tab", context: "PickerTui" },
+        { keystroke: "shift-tab", action: "picker_tui_backtab", context: "PickerTui" },
+        { keystroke: "escape", action: "picker_tui_escape", context: "PickerTui" },
+      ]);
+      globalThis.__pickerTuiKeys = KEYS_VERSION;
+    }
+    this.peeking = false;
     this.input.focus();
     cx.timer.after(600, () => this.input.focus());
     this.at = null;
     this.scroll = 0;
-    this.showEarlier = false;
     this.machines = [];
+    this.completion = null; // { stem, key, list, i, last } while Tab cycles a filter's values
     this.git = {}; // JSON [machine, cwd] -> { ahead, behind, at } | null
-    this.peeks = {}; // terminal -> { text, at, pending }
+    this.peeks = {}; // terminal -> { text, screen, at, pending }
     this.peekFor = null; // the selected row's terminal, set by render
     this.handle = cx.focus_handle();
     if (checking()) return;
@@ -139,11 +221,26 @@ export default class Picker extends View {
   }
 
   close() {
+    this.done = true;
     closeOverlay(props().overlay);
   }
 
+  // Machine only means something with a remote space.
+  lenses() {
+    return spaces().some((w) => w.machine) ? LENSES : LENSES.filter((l) => l.key !== "machine");
+  }
+
+  cycleLens(by) {
+    const ls = this.lenses();
+    const sel = this.pickable()[this.at];
+    const i = Math.max(0, ls.findIndex((l) => l.key === this.lens));
+    this.lens = ls[(i + by + ls.length) % ls.length].key;
+    this.at = null; // reopen on the same tab, now in its new group
+    this.keepTab = sel?.kind === "ctx" ? sel.ctx.id : null;
+  }
+
   // The pane a tab is "about": its most urgent agent, else the focused terminal, else the first.
-  mainPane(ctx, mine, tabPanes) {
+  mainPane(mine, tabPanes) {
     const a = [...mine].sort((x, y) => (RANK[x.status] ?? 9) - (RANK[y.status] ?? 9))[0];
     return tabPanes.find((p) => a && p.pane === a.pane) ?? tabPanes.find((p) => p.terminal && p.focused) ?? tabPanes.find((p) => p.terminal) ?? null;
   }
@@ -169,25 +266,29 @@ export default class Picker extends View {
     }
   }
 
+  // One read serves both the row's last line and the peek's screen; faster while peeking.
   refreshPeek(cx) {
     const term = this.peekFor;
     if (!term) return;
     const p = this.peeks[term];
-    if (p && (p.pending || Date.now() - p.at < PEEK_FRESH)) return;
-    this.peeks[term] = { text: p?.text ?? null, at: p?.at ?? 0, pending: true };
+    if (p && (p.pending || Date.now() - p.at < (this.peeking ? PEEK_LIVE : PEEK_FRESH))) return;
+    this.peeks[term] = { ...p, at: p?.at ?? 0, pending: true };
     cx.spawn(async (cx) => {
-      let text = p?.text ?? null;
+      let { text = null, screen = null } = p ?? {};
       try {
         const r = await hc(["read", term]);
-        if (r.code === 0) text = lastLine(r.stdout);
+        if (r.code === 0) {
+          text = lastLine(r.stdout);
+          screen = screenLines(r.stdout);
+        }
       } catch {}
-      this.peeks[term] = { text, at: Date.now(), pending: false };
+      this.peeks[term] = { text, screen, at: Date.now(), pending: false };
       cx.notify();
     });
   }
 
-  rows() {
-    const f = this.filter.toLowerCase();
+  // Every tab, with what the lenses and filters look at.
+  items() {
     const all = agents();
     const allPanes = panes();
     const live = terminals().filter((x) => x.state === "live");
@@ -197,32 +298,42 @@ export default class Picker extends View {
       addrs.forEach(walk);
       return n;
     };
-    const groups = spaces().map((w) => {
-      const ctxs = w.tabs
-        .map((ctx) => {
-          const mine = all.filter((a) => a.tab === ctx.id);
-          const tabPanes = allPanes.filter((p) => p.tab === ctx.id);
-          const main = this.mainPane(ctx, mine, tabPanes);
-          const agent = main && mine.find((a) => a.pane === main.pane);
-          let term = agent?.address ?? main?.terminal ?? null;
-          if (term && w.machine && !term.includes("/")) term = `${w.machine}/${term}`;
-          return { w, ctx, mine, tabPanes, main, term, team: teamOf(mine.map((a) => a.address)) };
-        })
-        .filter((c) => !f || [w.name, c.ctx.name, ...c.mine.map((a) => a.program?.name ?? ""), ...c.tabPanes.map(progLabel), c.main?.cwd ?? "", c.main?.branch ?? ""].join(" ").toLowerCase().includes(f));
-      return { w, ctxs };
-    });
-    const busy = groups.filter((p) => p.w.status && p.ctxs.length);
-    const quiet = groups.filter((p) => !p.w.status && p.ctxs.length);
-    busy.sort((a, b) => (b.w.status === "blocked") - (a.w.status === "blocked"));
+    return spaces().flatMap((w, wi) =>
+      w.tabs.map((ctx) => {
+        const mine = all.filter((a) => a.tab === ctx.id);
+        const tabPanes = allPanes.filter((p) => p.tab === ctx.id);
+        const main = this.mainPane(mine, tabPanes);
+        const agent = main && mine.find((a) => a.pane === main.pane);
+        let term = agent?.address ?? main?.terminal ?? null;
+        if (term && w.machine && !term.includes("/")) term = `${w.machine}/${term}`;
+        return { w, wi, ctx, mine, tabPanes, main, term, prog: progLabel(main), team: teamOf(mine.map((a) => a.address)) };
+      }),
+    );
+  }
+
+  rows() {
+    const q = parseQuery(this.filter);
+    const items = this.items().filter((it) => matches(it, q));
+    const byRecent = (a, b) => (b.ctx.changed_at ?? 0) - (a.ctx.changed_at ?? 0) || a.wi - b.wi || a.ctx.index - b.ctx.index;
+    const byPlace = (a, b) => a.wi - b.wi || a.ctx.index - b.ctx.index;
+    let groups;
+    if (this.lens === "status") {
+      groups = STATUS.map((s) => ({ label: s.label, items: items.filter((it) => statusOf(it) === s.key).sort(byRecent) }));
+    } else if (this.lens === "program") {
+      const names = [...new Set(items.map((it) => it.prog))];
+      groups = names
+        .map((n) => ({ label: n, items: items.filter((it) => it.prog === n).sort(byPlace) }))
+        .sort((a, b) => b.items.length - a.items.length || a.label.localeCompare(b.label));
+    } else if (this.lens === "space") {
+      groups = spaces().map((w) => ({ w, label: w.name, items: items.filter((it) => it.w.id === w.id).sort(byPlace) }));
+    } else {
+      const names = [...new Set(items.map(machineOf))].sort((a, b) => (a === HERE ? -1 : b === HERE ? 1 : a.localeCompare(b)));
+      groups = names.map((n) => ({ label: n, items: items.filter((it) => machineOf(it) === n).sort(byPlace) }));
+    }
     const out = [];
-    const add = (p) => {
-      out.push({ kind: "head", w: p.w });
-      for (const c of p.ctxs) out.push({ kind: "ctx", ...c });
-    };
-    busy.forEach(add);
-    if (quiet.length) {
-      out.push({ kind: "earlier", count: quiet.length });
-      if (this.showEarlier || f) quiet.forEach(add);
+    for (const g of groups.filter((g) => g.items.length)) {
+      out.push({ kind: "head", label: g.label, count: g.items.length, w: g.w });
+      for (const it of g.items) out.push({ kind: "ctx", ...it });
     }
     out.push({ kind: "new" });
     out.push({ kind: "space", machine: null });
@@ -230,19 +341,47 @@ export default class Picker extends View {
     return out;
   }
 
+  pickable() {
+    return this.rows().filter((r) => r.kind !== "head");
+  }
+
   go(r, cx) {
-    if (!r) return;
-    if (r.kind === "earlier") {
-      this.at = this.rows().filter(r => r.kind !== "head").findIndex(r => r.kind === "earlier");
-      this.showEarlier = !this.showEarlier;
-      this.input.focus();
-      cx.notify();
-      return;
-    }
+    if (!r || this.done) return;
     this.close();
     if (r.kind === "ctx") run("tab.select", { id: r.ctx.id });
     else if (r.kind === "new") run("tab.new");
     else if (r.kind === "space") run("space.new", { machine: r.machine ?? "" });
+  }
+
+
+  // Tab after "key:" fills in a value that's there; Tab again cycles them.
+  complete() {
+    const text = this.input.value();
+    let c = this.completion;
+    if (c && text === c.last) c.i = (c.i + 1) % c.list.length;
+    else {
+      const m = /(^|\s)(is|app|in|cwd|br|on):(\S*)$/.exec(text);
+      if (!m) return false;
+      const items = this.items();
+      const values = {
+        is: STATUS.map((s) => s.words[0]),
+        app: items.flatMap((it) => it.tabPanes.map(progLabel)),
+        in: spaces().map((w) => w.name),
+        cwd: items.map((it) => tilde(it.main?.cwd).split("/").pop()),
+        br: items.map((it) => it.main?.branch ?? it.w.branch),
+        on: ["this", ...spaces().map((w) => w.machine)],
+      }[m[2]];
+      const prefix = m[3].toLowerCase();
+      const list = [...new Set(values.filter(Boolean).filter((v) => !/\s/.test(v)))]
+        .filter((v) => v.toLowerCase().startsWith(prefix))
+        .sort();
+      if (!list.length) return true;
+      c = this.completion = { stem: text.slice(0, text.length - m[3].length), list, i: 0 };
+    }
+    c.last = `${c.stem}${c.list[c.i]} `;
+    this.input.set_value(c.last);
+    this.input.set_selected_range({ start: c.last.length, end: c.last.length });
+    return true;
   }
 
   // Monochrome: blocked ● and done ✓ in full ink, working spins muted, idle ○ dim.
@@ -252,25 +391,23 @@ export default class Picker extends View {
     return div().w(12).flex_none().text_color(ink).child(st === "blocked" ? "●" : st === "done" ? "✓" : st === "idle" ? "○" : "·");
   }
 
-  // "needs you 2m", "finished 12m", "working 3m", "idle 1h".
-  stateLabel(t, ctx) {
+  // "needs you 2m", "finished 12m", "working 3m", "idle 1h"; just the age where the group says it.
+  stateLabel(t, ctx, short) {
     const st = ctx.status;
-    if (!st) return null;
+    if (!st) return "";
     const words = { blocked: "needs you", done: "finished", working: "working", idle: "idle" }[st];
     const age = ago(st === "working" ? ctx.working_since : ctx.changed_at);
-    const el = div().flex_none().text_size(11).child(age ? `${words} ${age}` : words);
-    if (st === "blocked" || st === "done") return el.font_bold().text_color(t.foreground);
-    return el.text_color(st === "working" ? t.muted : t.dim);
+    return short ? age : age ? `${words} ${age}` : words;
   }
 
-  // "1 needs you · 2 working · 3 tabs"
-  tally(w) {
-    const n = (s) => w.tabs.filter((x) => x.status === s).length;
+  // "1 needs you · 2 working · 3 tabs" for one space, or "1 needs you · 1 working" for all.
+  tally(tabs, withCount) {
+    const n = (s) => tabs.filter((x) => x.status === s).length;
     const parts = [];
     if (n("blocked")) parts.push(`${n("blocked")} needs you`);
     if (n("done")) parts.push(`${n("done")} finished`);
     if (n("working")) parts.push(`${n("working")} working`);
-    parts.push(`${w.tabs.length} tab${w.tabs.length > 1 ? "s" : ""}`);
+    if (withCount) parts.push(`${tabs.length} tab${tabs.length > 1 ? "s" : ""}`);
     return parts.join(" · ");
   }
 
@@ -278,18 +415,22 @@ export default class Picker extends View {
     const t = theme();
     const rows = this.rows();
     const pickable = rows.filter((r) => r.kind !== "head");
-    // Opens on where you are.
-    if (this.at === null) this.at = Math.max(0, pickable.findIndex((r) => r.kind === "ctx" && r.w.active && r.ctx.active));
+    // Opens on where you are; a lens switch keeps the tab you were on.
+    if (this.at === null) {
+      const want = (r) => (this.keepTab ? r.ctx.id === this.keepTab : r.w.active && r.ctx.active);
+      this.at = Math.max(0, pickable.findIndex((r) => r.kind === "ctx" && want(r)));
+      this.keepTab = null;
+    }
     this.at = Math.min(this.at, pickable.length - 1);
     const sel = pickable[this.at];
     this.peekFor = sel?.kind === "ctx" ? sel.term : null;
     const peek = this.peekFor ? this.peeks[this.peekFor]?.text : null;
+    const lens = this.lens;
     // One continuous strip: each row (and the group title before it) at a fixed
     // y. Scrolling moves the strip only as far as it takes to keep the selected
     // row in view, so the arrows can't run the selection off the list.
-    // A tab row is two lines; the selected one adds its preview line.
-    const H = { head: 31, earlier: 35, new: 36, ctx: 46, space: 32 };
-    const hOf = (r) => (r.kind === "ctx" && r === sel ? 63 : (H[r.kind] ?? 32));
+    const H = { head: 28, new: 36, ctx: 30, space: 32 };
+    const hOf = (r) => (r.kind === "ctx" && r === sel ? 48 : (H[r.kind] ?? 32));
     const tops = [];
     let y = 0;
     rows.forEach((r) => { tops.push(y); y += hOf(r); });
@@ -310,42 +451,23 @@ export default class Picker extends View {
         : el;
     const visible = (i) => !fixed || (tops[i] + hOf(rows[i]) > this.scroll && tops[i] < this.scroll + height);
 
+    const head = (r) => {
+      const el = h_flex().h(28).px(10).pt(8).pb(2).gap(8).items_center().text_size(11).text_color(t.dim);
+      if (!r.w) return el.child(div().font_semibold().text_color(t.muted).child(r.label)).child(div().child(String(r.count)));
+      // Space lens: the space itself.
+      const g = this.git[JSON.stringify([r.w.machine ?? null, this.spaceCwd(r.w)])];
+      const sync = g ? [g.ahead ? `↑${g.ahead}` : "", g.behind ? `↓${g.behind}` : ""].filter(Boolean).join(" ") : "";
+      return el
+        .child(h_flex().size(16).flex_none().rounded(4).bg(spaceColor(t, r.w)).items_center().justify_center().text_size(10).font_bold().text_color("#ffffff").child(spaceAvatar(r.w.name)))
+        .child(div().flex_none().font_semibold().text_color(t.muted).child(r.w.name))
+        .when(!!r.w.machine, (el) => el.child(div().flex_none().child(`@${r.w.machine}`)))
+        .when(!!r.w.branch, (el) => el.child(div().truncate().child(r.w.branch + (sync ? `  ${sync}` : ""))))
+        .child(div().flex_1())
+        .child(div().flex_none().child(this.tally(r.w.tabs, true)));
+    };
+
     const row = (r) => {
-      if (r.kind === "head") {
-        const g = this.git[JSON.stringify([r.w.machine ?? null, this.spaceCwd(r.w)])];
-        const sync = g ? [g.ahead ? `↑${g.ahead}` : "", g.behind ? `↓${g.behind}` : ""].filter(Boolean).join(" ") : "";
-        return h_flex()
-          .h(31)
-          .px(10)
-          .pt(10)
-          .pb(3)
-          .gap(8)
-          .items_center()
-          .text_size(11)
-          .text_color(t.dim)
-          .child(h_flex().size(18).flex_none().rounded(5).bg(spaceColor(t, r.w)).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(spaceAvatar(r.w.name)))
-          .child(div().flex_none().font_semibold().text_color(t.muted).child(r.w.name))
-          .when(!!r.w.machine, (el) => el.child(div().flex_none().child(`@${r.w.machine}`)))
-          .when(!!r.w.branch, (el) => el.child(div().truncate().child(r.w.branch + (sync ? `  ${sync}` : ""))))
-          .child(div().flex_1())
-          .child(div().flex_none().child(this.tally(r.w)));
-      }
-      if (r.kind === "earlier") {
-        return h_flex()
-          .id("pk-earlier")
-          .mt(6)
-          .px(10)
-          .py(6)
-          .border_t(1)
-          .border_color(t.border)
-          .text_size(12)
-          .text_color(t.dim)
-          .cursor_pointer()
-          .when(r === sel, (el) => el.bg(t.hover).text_color(t.foreground))
-          .hover((s) => s.bg(t.hover).text_color(t.foreground))
-          .on_click((_e, cx) => this.go(r, cx))
-          .child(`earlier: ${r.count} quiet space${r.count > 1 ? "s" : ""} ${this.showEarlier ? "▴" : "▾"}`);
-      }
+      if (r.kind === "head") return head(r);
       const on = r === sel;
       if (r.kind === "new" || r.kind === "space") {
         const label = r.kind === "new" ? "new tab" : r.machine ? `new space on ${r.machine}` : "new space";
@@ -367,14 +489,11 @@ export default class Picker extends View {
           .child(label);
       }
       const here = r.w.active && r.ctx.active;
+      const urgent = r.ctx.status === "blocked" || r.ctx.status === "done";
       const progs = progSummary(r.tabPanes) || r.mine.map((a) => a.program?.name ?? "agent").join(" · ");
-      const branch = r.main?.branch && r.main.branch !== r.w.branch ? r.main.branch : "";
-      const line2 = h_flex()
-        .gap(10)
-        .text_size(11)
-        .text_color(t.dim)
-        .child(div().flex_none().text_color(t.muted).child(progs + (r.team ? `  +${r.team}` : "")))
-        .child(div().flex_1().truncate().child(tilde(r.main?.cwd) + (branch ? `  ${branch}` : "")));
+      const branch = r.main?.branch && r.main.branch !== r.w.branch ? `  ${r.main.branch}` : "";
+      const state = this.stateLabel(t, r.ctx, lens === "status");
+      const cell = (w, text, color = t.dim) => div().w(w).flex_none().truncate().text_size(11).text_color(color).child(text);
       return v_flex()
         .id(`pk-${r.ctx.id}`)
         .mx(4)
@@ -389,17 +508,19 @@ export default class Picker extends View {
         .on_click(() => this.go(r))
         .child(
           h_flex()
-            .gap(10)
+            .gap(12)
             .items_center()
             .child(this.glyph(t, r.ctx.status))
-            .child(div().flex_1().truncate().text_color(t.foreground).when(here, (d) => d.font_semibold()).child(r.ctx.name))
-            .when(!!r.ctx.status, (el) => el.child(this.stateLabel(t, r.ctx))),
+            .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).when(here, (d) => d.font_semibold()).child(r.ctx.name))
+            .when(lens !== "space", (el) => el.child(cell(96, r.w.name + (r.w.machine && lens !== "machine" ? `@${r.w.machine}` : ""))))
+            .when(lens !== "program", (el) => el.child(cell(120, progs + (r.team ? `  +${r.team}` : ""), t.muted)))
+            .child(cell(190, tilde(r.main?.cwd) + branch))
+            .child(div().w(84).flex_none().text_size(11).text_right().when(urgent, (d) => d.font_bold().text_color(t.foreground)).when(!urgent, (d) => d.text_color(r.ctx.status === "working" ? t.muted : t.dim)).child(state)),
         )
-        .child(h_flex().gap(10).child(div().w(12).flex_none()).child(line2.flex_1().min_w(0)))
         .when(on, (el) =>
           el.child(
             h_flex()
-              .gap(10)
+              .gap(12)
               .text_size(11)
               .text_color(t.muted)
               .child(div().w(12).flex_none())
@@ -407,8 +528,92 @@ export default class Picker extends View {
           ));
     };
 
+    const lensStrip = h_flex().flex_1().gap(6).items_center().text_size(12);
+    this.lenses().forEach((l, i) => {
+      if (i) lensStrip.child(div().text_color(t.dim).child("·"));
+      lensStrip.child(
+        div()
+          .id(`pk-lens-${l.key}`)
+          .px(4)
+          .rounded(4)
+          .cursor_pointer()
+          .when(l.key === lens, (d) => d.font_bold().text_color(t.foreground))
+          .when(l.key !== lens, (d) => d.text_color(t.dim).hover((s) => s.text_color(t.foreground)))
+          .on_click((_e, cx) => {
+            this.lens = l.key;
+            this.at = null;
+            this.keepTab = sel?.kind === "ctx" ? sel.ctx.id : null;
+            this.input.focus();
+            cx.notify();
+          })
+          .child(l.label),
+      );
+    });
+    const allTabs = spaces().flatMap((w) => w.tabs);
+    const peeking = this.peeking && sel?.kind === "ctx";
+    const hint = peeking
+      ? "↑↓ next tab   ⏎ go   ⇧⏎ / esc back to the list"
+      : "↑↓ move   ⏎ go   ⇧⏎ peek   ⇥ lens   ^g next urgent   ^d close   esc";
+    const onTab = (shift, cx) => {
+      if (shift) this.cycleLens(-1);
+      else if (!this.complete()) this.cycleLens(1);
+      cx.notify();
+    };
+    // Esc steps back: out of the peek, then clears the search, then leaves.
+    const onEscape = (cx) => {
+      if (this.peeking) this.peeking = false;
+      else if (this.filter) {
+        this.input.set_value("");
+        this.filter = "";
+      } else return this.close();
+      cx.notify();
+    };
+
+    // The peek: the selected tab's screen, live and read-only, where the list was.
+    const screen = peeking ? (this.peeks[this.peekFor]?.screen ?? null) : null;
+    const peekPanel = () =>
+      v_flex()
+        .id("pk-peek")
+        .h(560)
+        .min_h(0)
+        .gap(6)
+        .child(
+          h_flex()
+            .flex_none()
+            .gap(10)
+            .items_center()
+            .child(this.glyph(t, sel.ctx.status))
+            .child(div().flex_1().min_w(0).truncate().font_semibold().text_color(t.foreground).child(sel.ctx.name))
+            .child(div().flex_none().text_size(11).text_color(t.dim).child(`${sel.w.name}  ${tilde(sel.main?.cwd)}`))
+            .child(div().flex_none().text_size(11).text_color(t.muted).child(this.stateLabel(t, sel.ctx, false))),
+        )
+        .child(
+          v_flex()
+            .flex_1()
+            .min_h(0)
+            .overflow_hidden()
+            .justify_end()
+            .rounded(7)
+            .border_1()
+            .border_color(t.border)
+            .bg(t.background)
+            .px(10)
+            .py(6)
+            .text_size(11.5)
+            .text_color(t.muted)
+            .children(
+              screen === null
+                ? [div().text_color(t.dim).child(sel.term ? "reading…" : "no terminal in this tab")]
+                : screen.map((l) => div().flex_none().truncate().child(l || " ")),
+            ),
+        );
+
     return v_flex()
       .id("picker")
+      .key_context("PickerTui")
+      .on_action("picker_tui_tab", (_e, cx) => onTab(false, cx))
+      .on_action("picker_tui_backtab", (_e, cx) => onTab(true, cx))
+      .on_action("picker_tui_escape", (_e, cx) => onEscape(cx))
       .track_focus(this.handle)
       .w_full()
       .min_h(0)
@@ -418,10 +623,17 @@ export default class Picker extends View {
       .text_size(13)
       .on_key_down((e, cx) => {
         const k = e.key;
-        if (k === "escape") return this.close();
-        if (k === "down") this.at = (this.at + 1) % pickable.length;
+        const ctrl = e.modifiers.control;
+        if (k === "escape") return onEscape(cx), cx.stop_propagation();
+        else if (k === "down") this.at = (this.at + 1) % pickable.length;
         else if (k === "up") this.at = (this.at + pickable.length - 1) % pickable.length;
-        else if (k === "d" && e.modifiers.control) {
+        else if (k === "tab") return onTab(e.modifiers.shift, cx), cx.stop_propagation();
+        else if (k === "g" && ctrl) {
+          // The next tab that needs you, then the next finished one, from here round.
+          const order = [...pickable.slice(this.at + 1), ...pickable.slice(0, this.at + 1)];
+          const next = order.find((r) => r.kind === "ctx" && r.ctx.status === "blocked") ?? order.find((r) => r.kind === "ctx" && r.ctx.status === "done");
+          if (next) this.at = pickable.indexOf(next);
+        } else if (k === "d" && ctrl) {
           if (sel?.kind === "ctx") {
             this.close();
             run("tab.close", { id: sel.ctx.id });
@@ -430,13 +642,21 @@ export default class Picker extends View {
         cx.stop_propagation();
         cx.notify();
       })
-      .child(h_flex().items_center().child(div().flex_1().text_size(15).font_semibold().text_color(t.foreground).child("Go to…")).child(div().id("picker-esc").px(6).py(2).rounded(5).text_size(11).text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click(() => this.close()).child("Esc")))
+      .child(
+        h_flex()
+          .gap(14)
+          .items_center()
+          .child(div().flex_none().text_size(15).font_semibold().text_color(t.foreground).child("Go to…"))
+          .child(lensStrip)
+          .child(div().id("picker-esc").px(6).py(2).rounded(5).text_size(11).text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click(() => this.close()).child("Esc")),
+      )
       .child(
         h_flex().h(36).flex_none().px(10).gap(8).items_center().rounded(9).border_1().border_color(t.accent).bg(t.background)
           .child(svg("mods/workspace-chrome/search.svg").size(15).text_color(t.dim))
           .child(Input.new(this.input).flex_1().h_full().text_size(12.8).text_color(t.foreground)),
       )
-      .child(
+      .when(peeking, (el) => el.child(peekPanel()))
+      .when(!peeking, (el) => el.child(
         v_flex()
           .id("pk-list")
           .on_size_change((size, cx) => {
@@ -445,7 +665,6 @@ export default class Picker extends View {
           })
           .h(total)
           .min_h(0)
-          .mb(6)
           .when(fixed, (el) =>
             el.overflow_hidden().on_scroll_wheel((e, cx) => {
               this.scroll = Math.max(0, Math.min(this.scroll - e.delta.y, maxScroll));
@@ -455,6 +674,18 @@ export default class Picker extends View {
               cx.notify();
             }))
           .children(rows.map((r, i) => (visible(i) ? place(row(r), i) : null)).filter(Boolean)),
+      ))
+      .child(
+        h_flex()
+          .flex_none()
+          .pt(8)
+          .border_t(1)
+          .border_color(t.border)
+          .gap(12)
+          .text_size(11)
+          .text_color(t.dim)
+          .child(div().flex_1().truncate().child(hint))
+          .child(div().flex_none().text_color(t.muted).child(this.tally(allTabs, false))),
       );
   }
 }
