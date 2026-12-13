@@ -1,10 +1,11 @@
 // Go to a tab by what you know about it. A clone of the shipped `picker`.
 //
-// One list of tabs, grouped by a lens: Status (needs you, finished, working,
-// idle, no agent), Program (what its main pane runs), Space, or Machine (only
-// with remote spaces). Tab / shift-Tab switch lens. Typing filters; property
-// filters narrow it: is:done app:nvim in:kgi cwd:ase br:feat on:mini. Tab after
-// "key:" completes the value from what's there. ↑/↓ move, Enter goes, ⇧Enter
+// One list of tabs, grouped by a lens: Space (the default), Status (needs you,
+// finished, working, idle, no agent), Program (what its main pane runs), or
+// Machine (only with remote spaces). Tab / shift-Tab switch lens. Typing
+// filters; property filters narrow it: is:done app:nvim in:kgi cwd:ase
+// br:feat on:mini. Tab after "key:" completes the value from what's there.
+// ↑/↓ move, Enter goes, ⇧Enter
 // peeks (the tab's screen, live and read-only, in the menu; Esc goes back),
 // ctrl-g jumps to the next tab that needs you, ctrl-d closes a tab, Esc clears
 // the search, then leaves. The selected row shows its agent's (or first
@@ -165,7 +166,7 @@ function matches(item, q) {
 export default class Picker extends View {
   init(_props, cx) {
     this.filter = "";
-    this.lens = "status";
+    this.lens = "space"; // opens grouped by space, like Herdr itself
     this.input = InputState.new({ placeholder: "Go to…   is:  app:  in:  cwd:  br:  on:" });
     this.input.on("change", (_e, cx) => {
       this.filter = this.input.value();
@@ -197,20 +198,12 @@ export default class Picker extends View {
     cx.timer.after(600, () => this.input.focus());
     this.at = null;
     this.scroll = 0;
-    this.machines = [];
     this.completion = null; // { stem, key, list, i, last } while Tab cycles a filter's values
     this.git = {}; // JSON [machine, cwd] -> { ahead, behind, at } | null
     this.peeks = {}; // terminal -> { text, screen, at, pending }
     this.peekFor = null; // the selected row's terminal, set by render
     this.handle = cx.focus_handle();
     if (checking()) return;
-    cx.spawn(async (cx) => {
-      try {
-        const r = await hc(["machine", "ls", "--json"]);
-        if (r.code === 0) this.machines = (JSON.parse(r.stdout).machines ?? []).filter((m) => m.state === "connected" && !m.temporary).map((m) => m.name);
-      } catch {}
-      cx.notify();
-    });
     cx.spawn(async (cx) => {
       for (const w of spaces()) await this.checkGit(w.machine, this.spaceCwd(w));
       cx.notify();
@@ -335,22 +328,18 @@ export default class Picker extends View {
       out.push({ kind: "head", label: g.label, count: g.items.length, w: g.w });
       for (const it of g.items) out.push({ kind: "ctx", ...it });
     }
-    out.push({ kind: "new" });
-    out.push({ kind: "space", machine: null });
-    for (const m of this.machines) out.push({ kind: "space", machine: m });
+    if (!out.length) out.push({ kind: "empty" });
     return out;
   }
 
   pickable() {
-    return this.rows().filter((r) => r.kind !== "head");
+    return this.rows().filter((r) => r.kind === "ctx");
   }
 
-  go(r, cx) {
-    if (!r || this.done) return;
+  go(r) {
+    if (r?.kind !== "ctx" || this.done) return;
     this.close();
-    if (r.kind === "ctx") run("tab.select", { id: r.ctx.id });
-    else if (r.kind === "new") run("tab.new");
-    else if (r.kind === "space") run("space.new", { machine: r.machine ?? "" });
+    run("tab.select", { id: r.ctx.id });
   }
 
 
@@ -414,14 +403,14 @@ export default class Picker extends View {
   render() {
     const t = theme();
     const rows = this.rows();
-    const pickable = rows.filter((r) => r.kind !== "head");
+    const pickable = rows.filter((r) => r.kind === "ctx");
     // Opens on where you are; a lens switch keeps the tab you were on.
     if (this.at === null) {
       const want = (r) => (this.keepTab ? r.ctx.id === this.keepTab : r.w.active && r.ctx.active);
       this.at = Math.max(0, pickable.findIndex((r) => r.kind === "ctx" && want(r)));
       this.keepTab = null;
     }
-    this.at = Math.min(this.at, pickable.length - 1);
+    this.at = Math.max(0, Math.min(this.at, pickable.length - 1));
     const sel = pickable[this.at];
     this.peekFor = sel?.kind === "ctx" ? sel.term : null;
     const peek = this.peekFor ? this.peeks[this.peekFor]?.text : null;
@@ -429,7 +418,7 @@ export default class Picker extends View {
     // One continuous strip: each row (and the group title before it) at a fixed
     // y. Scrolling moves the strip only as far as it takes to keep the selected
     // row in view, so the arrows can't run the selection off the list.
-    const H = { head: 28, new: 36, ctx: 30, space: 32 };
+    const H = { head: 28, ctx: 30, empty: 32 };
     const hOf = (r) => (r.kind === "ctx" && r === sel ? 48 : (H[r.kind] ?? 32));
     const tops = [];
     let y = 0;
@@ -469,25 +458,7 @@ export default class Picker extends View {
     const row = (r) => {
       if (r.kind === "head") return head(r);
       const on = r === sel;
-      if (r.kind === "new" || r.kind === "space") {
-        const label = r.kind === "new" ? "new tab" : r.machine ? `new space on ${r.machine}` : "new space";
-        return h_flex()
-          .id(r.kind === "new" ? "pk-new" : `pk-space-${r.machine ?? "here"}`)
-          .mx(4)
-          .when(r.kind === "new", (el) => el.mt(4))
-          .px(10)
-          .h(32)
-          .items_center()
-          .rounded(7)
-          .gap(8)
-          .text_color(t.muted)
-          .cursor_pointer()
-          .when(on, (el) => el.bg(t.hover))
-          .hover((s) => s.bg(t.hover))
-          .on_click(() => this.go(r))
-          .child(div().w(12).child("+"))
-          .child(label);
-      }
+      if (r.kind === "empty") return h_flex().h(32).px(14).items_center().text_size(12).text_color(t.dim).child("no tabs match");
       const here = r.w.active && r.ctx.active;
       const urgent = r.ctx.status === "blocked" || r.ctx.status === "done";
       const progs = progSummary(r.tabPanes) || r.mine.map((a) => a.program?.name ?? "agent").join(" · ");
@@ -625,8 +596,8 @@ export default class Picker extends View {
         const k = e.key;
         const ctrl = e.modifiers.control;
         if (k === "escape") return onEscape(cx), cx.stop_propagation();
-        else if (k === "down") this.at = (this.at + 1) % pickable.length;
-        else if (k === "up") this.at = (this.at + pickable.length - 1) % pickable.length;
+        else if (k === "down") this.at = pickable.length ? (this.at + 1) % pickable.length : 0;
+        else if (k === "up") this.at = pickable.length ? (this.at + pickable.length - 1) % pickable.length : 0;
         else if (k === "tab") return onTab(e.modifiers.shift, cx), cx.stop_propagation();
         else if (k === "g" && ctrl) {
           // The next tab that needs you, then the next finished one, from here round.
