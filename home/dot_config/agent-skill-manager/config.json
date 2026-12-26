@@ -20,28 +20,28 @@
       "label": "Pi",
       "global": "~/.pi/agent/skills",
       "project": ".pi/skills",
-      "enabled": true
+      "enabled": false
     },
     {
       "name": "opencode",
       "label": "OpenCode",
       "global": "~/.config/opencode/skills",
       "project": ".opencode/skills",
-      "enabled": true
+      "enabled": false
     },
     {
       "name": "codex",
       "label": "Codex",
       "global": "~/.codex/skills",
       "project": ".codex/skills",
-      "enabled": true
+      "enabled": false
     },
     {
       "name": "omp",
       "label": "Oh My Pi",
       "global": "~/.omp/agent/skills",
       "project": ".omp/skills",
-      "enabled": true
+      "enabled": false
     },
     {
       "name": "grok",

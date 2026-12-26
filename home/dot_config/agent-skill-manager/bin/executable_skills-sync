@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Link asm library skills into skill roots as profiles.toml declares.
+
+Usage: skills-sync check|sync
+"""
+
+import json
+import os
+import sys
+import tomllib
+from pathlib import Path
+
+HOME = Path(__file__).resolve().parent.parent
+MANIFEST = HOME / "profiles.toml"
+LOCK = HOME / "library" / "library-lock.json"
+PRUNE = {"node_modules", "Library", ".git", ".Trash", ".cache"}
+
+
+def expand(p):
+    return Path(os.path.expanduser(p))
+
+
+def in_library(link, library):
+    target = Path(os.readlink(link))
+    return target.parent == library
+
+
+def resolve(names, groups, problems, where):
+    out = []
+    for n in names:
+        if n in groups:
+            out += groups[n]
+        else:
+            out.append(n)
+    seen = set()
+    for n in out:
+        if n in seen:
+            problems.append(f"{where}: {n} listed twice")
+        seen.add(n)
+    return seen
+
+
+def plan_root(root, want, library):
+    """Return (to_add, to_remove) for one skill root."""
+    have = {}
+    if root.is_dir():
+        for e in root.iterdir():
+            if e.is_symlink() and in_library(e, library):
+                have[e.name] = e
+    add = sorted(n for n in want if n not in have or not have[n].exists())
+    remove = sorted(n for n in have if n not in want)
+    return add, remove
+
+
+def plugin_enabled(project, plugin):
+    for name in ("settings.local.json", "settings.json"):
+        f = project / ".claude" / name
+        if f.is_file():
+            try:
+                if json.loads(f.read_text()).get("enabledPlugins", {}).get(plugin) is True:
+                    return True
+            except json.JSONDecodeError:
+                pass
+    return False
+
+
+def stray_links(scan, library, declared_roots):
+    """Library links under scan dirs that no declared root owns."""
+    found = []
+    for top in scan:
+        for dirpath, dirs, files in os.walk(top):
+            dirs[:] = [x for x in dirs if x not in PRUNE]
+            depth = len(Path(dirpath).relative_to(top).parts)
+            if depth >= 5:
+                dirs[:] = []
+            for name in dirs + files:
+                p = Path(dirpath) / name
+                if p.is_symlink() and library in Path(os.readlink(p)).parents:
+                    if p.parent not in declared_roots:
+                        found.append(p)
+            dirs[:] = [x for x in dirs if not (Path(dirpath) / x).is_symlink()]
+    return found
+
+
+def main(mode):
+    m = tomllib.loads(MANIFEST.read_text())
+    library = expand(m["library"])
+    roots, groups = m["roots"], m.get("groups", {})
+    problems, changes = [], []
+
+    on_disk = {e.name for e in library.iterdir() if e.is_dir()}
+    locked = set(json.loads(LOCK.read_text())["skills"])
+    for n in sorted(on_disk - locked):
+        problems.append(f"library: {n} has no lock entry")
+    for n in sorted(locked - on_disk):
+        problems.append(f"library: {n} is in the lock but not on disk")
+
+    targets = [(Path.home(), "global", m.get("global", {}))]
+    for path, profile in m.get("projects", {}).items():
+        if profile not in m.get("profiles", {}):
+            problems.append(f"{path}: unknown profile {profile}")
+            continue
+        targets.append((expand(path), path, m["profiles"][profile]))
+
+    declared_roots = set()
+    for base, label, spec in targets:
+        if not base.is_dir():
+            problems.append(f"{label}: directory does not exist")
+            continue
+        for provider, rel in roots.items():
+            root = base / rel
+            declared_roots.add(root)
+            where = f"{label} [{provider}]"
+            want = resolve(spec.get(provider, []), groups, problems, where)
+            for n in sorted(want - on_disk):
+                problems.append(f"{where}: {n} is not in the library")
+            want &= on_disk
+            add, remove = plan_root(root, want, library)
+            for n in add:
+                changes.append(f"{where}: + {n}")
+                if mode == "sync":
+                    root.mkdir(parents=True, exist_ok=True)
+                    link = root / n
+                    if link.is_symlink():
+                        link.unlink()
+                    if link.exists():
+                        problems.append(f"{where}: {n} exists and is not a link; left alone")
+                        continue
+                    link.symlink_to(library / n)
+            for n in remove:
+                changes.append(f"{where}: - {n}")
+                if mode == "sync":
+                    (root / n).unlink()
+        for plugin in spec.get("plugins", []):
+            if not plugin_enabled(base, plugin):
+                problems.append(
+                    f"{label}: plugin {plugin} is not enabled; run in the project: "
+                    f"claude plugin enable {plugin} -s local"
+                )
+
+    for p in stray_links([expand(s) for s in m.get("scan", [])], library, declared_roots):
+        state = "" if p.exists() else " (broken)"
+        problems.append(f"undeclared link{state}: {p}")
+
+    verb = "applied" if mode == "sync" else "pending"
+    for c in changes:
+        print(f"{verb}  {c}")
+    for p in problems:
+        print(f"problem  {p}")
+    if not changes and not problems:
+        print("in sync")
+    return 1 if problems or (changes and mode == "check") else 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or sys.argv[1] not in ("check", "sync"):
+        sys.exit(__doc__)
+    sys.exit(main(sys.argv[1]))

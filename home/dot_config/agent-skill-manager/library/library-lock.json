@@ -39,11 +39,11 @@
       "version": "0.0.0",
       "source": "github:noidilin/skills",
       "sourceType": "github",
-      "commitHash": "8d30907398c0b005df471e1004051fb66a2ea773",
+      "commitHash": "d563ec4989517f7cb403447077fb70291541dd22",
       "ref": "main",
       "skillPath": "skills/teach",
       "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/teach",
-      "installedAt": "2026-10-25T14:15:30.416Z"
+      "installedAt": "2026-12-26T13:25:18.727Z"
     },
     "codebase-design": {
       "name": "codebase-design",
@@ -61,11 +61,11 @@
       "version": "0.0.0",
       "source": "github:noidilin/skills",
       "sourceType": "github",
-      "commitHash": "8d30907398c0b005df471e1004051fb66a2ea773",
+      "commitHash": "d563ec4989517f7cb403447077fb70291541dd22",
       "ref": "main",
       "skillPath": "skills/grilling",
       "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/grilling",
-      "installedAt": "2026-10-25T14:15:37.324Z"
+      "installedAt": "2026-12-26T13:25:15.882Z"
     },
     "improve-codebase-architecture": {
       "name": "improve-codebase-architecture",
@@ -77,17 +77,6 @@
       "skillPath": "skills/improve-codebase-architecture",
       "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/improve-codebase-architecture",
       "installedAt": "2026-10-25T14:15:40.704Z"
-    },
-    "doubt-driven-development": {
-      "name": "doubt-driven-development",
-      "version": "0.0.0",
-      "source": "github:addyosmani/agent-skills",
-      "sourceType": "github",
-      "commitHash": "aeac41d4d005999432bb7312f7ff06383a91d59d",
-      "ref": "main",
-      "skillPath": "skills/doubt-driven-development",
-      "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/doubt-driven-development",
-      "installedAt": "2026-10-25T14:16:19.263Z"
     },
     "amazon-bedrock": {
       "name": "amazon-bedrock",
@@ -102,14 +91,14 @@
     },
     "aws-ai-ml": {
       "name": "aws-ai-ml",
-      "version": "8",
+      "version": "10",
       "source": "github:aws/agent-toolkit-for-aws",
       "sourceType": "github",
-      "commitHash": "24b0e244c91ab0c64fb3202b568236e1ec6430ad",
+      "commitHash": "554ab0a7d67c5f12181c09873c1cf19afa3b270a",
       "ref": "main",
       "skillPath": "skills/core-skills/aws-ai-ml",
       "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/aws-ai-ml",
-      "installedAt": "2026-11-24T21:52:20.390Z"
+      "installedAt": "2026-12-26T12:59:26.773Z"
     },
     "aws-auth": {
       "name": "aws-auth",
@@ -124,14 +113,14 @@
     },
     "aws-billing-and-cost-management": {
       "name": "aws-billing-and-cost-management",
-      "version": "1",
+      "version": "2",
       "source": "github:aws/agent-toolkit-for-aws",
       "sourceType": "github",
-      "commitHash": "24b0e244c91ab0c64fb3202b568236e1ec6430ad",
+      "commitHash": "554ab0a7d67c5f12181c09873c1cf19afa3b270a",
       "ref": "main",
       "skillPath": "skills/core-skills/aws-billing-and-cost-management",
       "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/aws-billing-and-cost-management",
-      "installedAt": "2026-11-24T21:52:28.812Z"
+      "installedAt": "2026-12-26T12:59:32.452Z"
     },
     "aws-cdk": {
       "name": "aws-cdk",
@@ -234,14 +223,14 @@
     },
     "aws-observability": {
       "name": "aws-observability",
-      "version": "16",
+      "version": "17",
       "source": "github:aws/agent-toolkit-for-aws",
       "sourceType": "github",
-      "commitHash": "24b0e244c91ab0c64fb3202b568236e1ec6430ad",
+      "commitHash": "554ab0a7d67c5f12181c09873c1cf19afa3b270a",
       "ref": "main",
       "skillPath": "skills/core-skills/aws-observability",
       "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/aws-observability",
-      "installedAt": "2026-11-24T21:53:05.031Z"
+      "installedAt": "2026-12-26T12:59:39.760Z"
     },
     "aws-sdk-js-v3-usage": {
       "name": "aws-sdk-js-v3-usage",
@@ -358,11 +347,11 @@
       "version": "0.0.0",
       "source": "github:noidilin/skills",
       "sourceType": "github",
-      "commitHash": "6b658f304c5681eabb5c6bed21f49761b464c4cf",
+      "commitHash": "d563ec4989517f7cb403447077fb70291541dd22",
       "ref": "main",
       "skillPath": "skills/deslop",
       "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/deslop",
-      "installedAt": "2026-10-25T16:57:16.362Z"
+      "installedAt": "2026-12-26T13:25:12.933Z"
     },
     "unslop": {
       "name": "unslop",
@@ -443,14 +432,14 @@
     },
     "aws-well-architected-review": {
       "name": "aws-well-architected-review",
-      "version": "4",
+      "version": "5",
       "source": "github:aws/agent-toolkit-for-aws",
       "sourceType": "github",
-      "commitHash": "24b0e244c91ab0c64fb3202b568236e1ec6430ad",
+      "commitHash": "554ab0a7d67c5f12181c09873c1cf19afa3b270a",
       "ref": "main",
       "skillPath": "skills/core-skills/aws-well-architected-review",
       "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/aws-well-architected-review",
-      "installedAt": "2026-11-24T21:53:58.698Z"
+      "installedAt": "2026-12-26T12:59:45.259Z"
     },
     "aws-secrets-manager": {
       "name": "aws-secrets-manager",
@@ -462,6 +451,39 @@
       "skillPath": "plugins/aws-core/skills/aws-secrets-manager",
       "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/aws-secrets-manager",
       "installedAt": "2026-11-24T21:54:02.495Z"
+    },
+    "aws-amplify": {
+      "name": "aws-amplify",
+      "version": "3",
+      "source": "github:aws/agent-toolkit-for-aws",
+      "sourceType": "github",
+      "commitHash": "554ab0a7d67c5f12181c09873c1cf19afa3b270a",
+      "ref": "main",
+      "skillPath": "skills/core-skills/aws-amplify",
+      "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/aws-amplify",
+      "installedAt": "2026-12-26T12:59:56.764Z"
+    },
+    "aws-app-monetization": {
+      "name": "aws-app-monetization",
+      "version": "2",
+      "source": "github:aws/agent-toolkit-for-aws",
+      "sourceType": "github",
+      "commitHash": "554ab0a7d67c5f12181c09873c1cf19afa3b270a",
+      "ref": "main",
+      "skillPath": "skills/core-skills/aws-app-monetization",
+      "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/aws-app-monetization",
+      "installedAt": "2026-12-26T13:00:01.951Z"
+    },
+    "linear-pm": {
+      "name": "linear-pm",
+      "version": "0.2.0",
+      "source": "github:noidilin/skills",
+      "sourceType": "github",
+      "commitHash": "d563ec4989517f7cb403447077fb70291541dd22",
+      "ref": "main",
+      "skillPath": "skills/linear-pm",
+      "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/linear-pm",
+      "installedAt": "2026-12-26T13:25:10.049Z"
     }
   }
 }

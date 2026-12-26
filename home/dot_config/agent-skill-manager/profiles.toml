@@ -1,0 +1,89 @@
+# Which library skills are linked where. Applied by bin/skills-sync.
+#   bin/skills-sync check   report drift, exit 1 if any
+#   bin/skills-sync sync    create missing links, remove extra library links
+# Only symlinks that point into the library are managed. Real directories
+# (herdr, synced/, .trash/) and links to other places are left alone.
+
+library = "~/.config/agent-skill-manager/library/skills"
+# Searched for library links in projects this file does not declare.
+scan = ["~/hub"]
+
+# Skill root per provider, relative to a project (or to ~ for [global]).
+[roots]
+agents = ".agents/skills"   # pi, Codex, Zed, opencode, omp
+claude = ".claude/skills"   # Claude Code
+kiro   = ".kiro/skills"     # Kiro
+
+[groups]
+personal = [
+  "deslop",
+  "grilling",
+  "handoff",
+  "linear-pm",
+  "ste",
+  "teach",
+  "tuxedo",
+  "unslop",
+]
+# Everything the aws-core Claude plugin ships, from aws/agent-toolkit-for-aws.
+aws = [
+  "amazon-bedrock",
+  "aws-ai-ml",
+  "aws-amplify",
+  "aws-app-monetization",
+  "aws-auth",
+  "aws-billing-and-cost-management",
+  "aws-cdk",
+  "aws-cdk-blocks",
+  "aws-cloudformation",
+  "aws-compute",
+  "aws-containers",
+  "aws-database",
+  "aws-deployment",
+  "aws-emulator",
+  "aws-iam",
+  "aws-investigation",
+  "aws-messaging-and-streaming",
+  "aws-networking",
+  "aws-observability",
+  "aws-sdk-js-v3-usage",
+  "aws-sdk-python-usage",
+  "aws-sdk-swift-usage",
+  "aws-secrets-manager",
+  "aws-security",
+  "aws-serverless",
+  "aws-storage",
+  "aws-well-architected-review",
+  "launch-with-aws",
+  "signing-in-to-aws",
+]
+# AWS skills the aws-core plugin does not ship.
+aws-extra = [
+  "setting-up-cloudwatch-observability",
+]
+
+# In every session of every project.
+[global]
+agents = ["personal"]
+claude = ["personal"]
+
+# A profile is a skill set per root. Claude Code gets the aws group from the
+# aws-core plugin instead of links, enabled in the project's
+# .claude/settings.local.json; skills-sync checks that, it does not write it:
+#   cd <project> && claude plugin enable aws-core@claude-plugins-official -s local
+[profiles.aws]
+agents  = ["aws", "aws-extra"]
+kiro    = ["aws", "aws-extra"]
+claude  = ["aws-extra"]
+plugins = ["aws-core@claude-plugins-official"]
+
+[profiles.dotfiles]
+agents = ["no-comments"]
+claude = ["no-comments"]
+
+[projects]
+"~/hub/metaage/ase"     = "aws"
+"~/hub/metaage/dfi"     = "aws"
+"~/hub/metaage/raydium" = "aws"
+"~/hub/metaage/tasa"    = "aws"
+"~/.local/share/chezmoi" = "dotfiles"
