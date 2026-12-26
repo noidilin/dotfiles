@@ -13,16 +13,16 @@ set -euo pipefail
 
 print_header "Installing pnpm global packages"
 
-require_command_or_skip "mise" "WARNING: mise is not installed (skipping pnpm packages)"
+require_command_or_exit "mise" "ERROR: mise is not installed (cannot install pnpm packages)"
 
 if ! node_version=$(mise exec -- node --version 2>/dev/null); then
-  print_error "WARNING: Node.js is not available via mise (skipping pnpm packages)"
-  exit 0
+  print_error "ERROR: Node.js is not available via mise (cannot install pnpm packages)"
+  exit 1
 fi
 
 if ! mise exec -- pnpm --version >/dev/null 2>&1; then
-  print_error "WARNING: pnpm is not available via mise (skipping pnpm packages)"
-  exit 0
+  print_error "ERROR: pnpm is not available via mise (cannot install pnpm packages)"
+  exit 1
 fi
 
 {{- if .pkgs.pnpm }}
@@ -38,5 +38,5 @@ print_skip "No pnpm packages declared (skipping)"
 
 print_info ""
 print_info "pnpm package installation complete!"
-print_summary
+finish_install
 {{- end }}

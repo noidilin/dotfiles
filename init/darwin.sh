@@ -58,6 +58,38 @@ manual_step() {
 	fi
 }
 
+# The mutable LTS asset has no pinned upstream digest here. Check format and a
+# conservative size floor (190 MiB), not cryptographic integrity/authenticity.
+rime_model_valid() {
+	local model_file="$1"
+	[ -f "$model_file" ] || return 1
+	[ "$(LC_ALL=C wc -c < "$model_file")" -ge 199229440 ] || return 1
+	[ "$(LC_ALL=C head -c 17 "$model_file")" = 'Rime::Grammar/1.0' ]
+}
+
+download_rime_model() (
+	model_file="$1"
+	model_url="$2"
+	rime_model_valid "$model_file" && return 0
+	temp_file=$(mktemp "${model_file}.tmp.XXXXXX") || return 1
+	trap 'rm -f "$temp_file"' EXIT
+	trap 'exit 1' HUP INT TERM
+
+	if command -v curl >/dev/null 2>&1; then
+		curl -fsSL "$model_url" -o "$temp_file" || return 1
+	elif command -v wget >/dev/null 2>&1; then
+		wget -q "$model_url" -O "$temp_file" || return 1
+	else
+		echo "Error: Neither curl nor wget found. Please install one of them." >&2
+		return 1
+	fi
+	if ! rime_model_valid "$temp_file"; then
+		echo "Error: Downloaded Rime model failed format/size validation." >&2
+		return 1
+	fi
+	mv -f "$temp_file" "$model_file"
+)
+
 clear
 echo -e "${WHITE}═══════════════════════════════════════════════════════════${RESET}"
 echo -e "${WHITE}  macOS Bootstrap Script for Dotfiles${RESET}"
@@ -99,7 +131,7 @@ manual_step "Prerequisites Check" \
 	"" \
 	"  ${WHITE}✓ macOS with internet access${RESET}" \
 	"  ${WHITE}✓ GitHub connectivity${RESET}" \
-	"  ${WHITE}✓ Age passphrase ready (for decrypting chezmoi encrypted files)${RESET}" \
+	"  ${WHITE}✓ Age passphrase only if explicitly enabling legacy age support${RESET}" \
 	"" \
 	"Note: You will need to complete these steps manually:" \
 	"  • 1Password sign-in and SSH agent setup"
@@ -181,15 +213,20 @@ manual_step "1Password Configuration" \
 	"  ${WHITE}2. Sign in to your account${RESET}" \
 	"  ${WHITE}3. Go to Settings → Developer${RESET}" \
 	"  ${WHITE}4. Check 'Use the SSH agent'${RESET}" \
-	"  ${WHITE}5. Verify github-mac key exists by running:${RESET}" \
+	"  ${WHITE}5. Enable 'Integrate with 1Password CLI'${RESET}" \
+	"  ${WHITE}6. Verify github-mac key exists by running:${RESET}" \
 	"     ${GRAY}op item get \"github-mac\" --fields \"public key\"${RESET}" \
 	""
 
 print_step "Verifying 1Password CLI access..."
 
-if ! op signin && op whoami &>/dev/null; then
+# Sign-in output can contain session tokens; whoami is the authentication gate.
+if ! op whoami &>/dev/null; then
+	op signin >/dev/null || true
+fi
+if ! op whoami &>/dev/null; then
 	stop_on_error "1Password authentication failed" \
-		"Sign in to 1Password desktop app and ensure SSH agent is enabled"
+		"Sign in to 1Password desktop app and enable CLI integration"
 fi
 
 OP_VERSION=$(op --version 2>/dev/null || echo "unknown")
@@ -212,7 +249,7 @@ echo -e "${GRAY}  Mise-managed tools available via 'mise exec' in scripts${RESET
 echo ""
 
 if ! chezmoi apply; then
-	stop_on_error "Chezmoi apply failed" "Check your age passphrase and try again"
+	stop_on_error "Chezmoi apply failed" "Check the chezmoi error above and try again"
 fi
 
 print_success "Dotfiles applied successfully"
@@ -286,14 +323,14 @@ if [ "$FCITX5_INSTALL_SUCCESS" = true ]; then
 
 	mkdir -p "${RIME_DIR}"
 
-	if [ ! -f "${GRAM_FILE}" ]; then
+	if ! rime_model_valid "${GRAM_FILE}"; then
 		echo -e "  ${GRAY}The Wanxiang language model improves Chinese input accuracy (197MB download)${RESET}"
 		read -r -p "  Do you want to download the Rime language model now? (y/n) " response
 
 		if [[ "$response" =~ ^[Yy]$ ]]; then
 			echo -e "  ${GRAY}Downloading from GitHub...${RESET}"
 
-			if curl -fsSL "${GRAM_URL}" -o "${GRAM_FILE}"; then
+			if download_rime_model "${GRAM_FILE}" "${GRAM_URL}"; then
 				print_success "Rime language model downloaded successfully"
 			else
 				print_error "Failed to download Rime language model"
@@ -303,7 +340,7 @@ if [ "$FCITX5_INSTALL_SUCCESS" = true ]; then
 			echo -e "  ${GRAY}Skipped. You can download it later from: ${GRAM_URL}${RESET}"
 		fi
 	else
-		print_success "Rime language model already exists"
+		print_success "Rime language model already passes format/size validation"
 	fi
 else
 	echo -e "\n${GRAY}Skipping Rime language model setup (Fcitx5 installation was not completed)${RESET}"

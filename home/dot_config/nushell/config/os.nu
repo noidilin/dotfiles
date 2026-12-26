@@ -3,13 +3,8 @@ export def init-os-env [] {
 
   match $nu.os-info.name {
     "macos" => {
-      with-env { PATH: $env.PATH } {
-        std path add '/opt/homebrew/bin'
-        std path add '/usr/local/bin'
-        std path add '/usr/bin'
-        std path add '/bin'
-        { PATH: $env.PATH }
-      }
+      # Supply missing defaults without changing inherited tool precedence.
+      { PATH: ($env.PATH | append ['/opt/homebrew/bin' '/usr/local/bin' '/usr/bin' '/bin'] | uniq) }
     }
     "windows" => {
       with-env { PATH: $env.PATH } {

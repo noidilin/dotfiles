@@ -43,7 +43,7 @@ function Assert-CommandOrExit {
 
 $script:MiseToolVersion = $null
 
-function Assert-MiseToolOrSkip {
+function Test-MiseToolAvailable {
     param(
         [string]$Tool,
         [string]$MissingMiseMessage,

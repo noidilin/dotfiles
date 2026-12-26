@@ -6,6 +6,11 @@ history.txt
 
 .local/share/metaage-aws-estimator/.venv/**
 
+# Historical backups are retained in archive/, never applied as configuration.
+.local/etc/resolve/Resolve Projects/**
+.local/etc/resolve/*.diskdb
+.local/etc/keyboard/special/*.zip
+
 # Installed release/candidate/cache state and variant selection are not owned by chezmoi.
 .local/share/achroma/**
 .cache/achroma/**

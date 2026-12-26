@@ -8,7 +8,10 @@ pacman_upgrade_once() {
 		return
 	fi
 	pacman_refresh_once=1
-	sudo pacman -Syu --noconfirm
+	if ! sudo pacman -Syu --noconfirm; then
+		print_error "Failed to refresh/upgrade pacman packages"
+		record_failed "pacman" "upgrade"
+	fi
 }
 
 pacman_load_packages() {
@@ -19,7 +22,8 @@ pacman_load_packages() {
 	pacman_cache_loaded=1
 	local output
 	if ! output=$(pacman -Qq 2>/dev/null); then
-		print_error "WARNING: Failed to query installed packages (skipping all)"
+		print_error "Failed to query installed packages"
+		record_failed "pacman" "list"
 		PACMAN_INSTALLED=()
 		return
 	fi

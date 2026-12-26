@@ -9,15 +9,17 @@ cargo_load_packages() {
 	cargo_cache_loaded=1
 	local output
 	if ! output=$(mise exec -- cargo install --list 2>/dev/null); then
+		print_error "Failed to query installed cargo packages"
+		record_failed "cargo" "list"
 		CARGO_PACKAGES=()
 		return
 	fi
 
 	while IFS= read -r pkg; do
-		if [[ -n "$pkg" ]]; then
-			CARGO_PACKAGES+=("$pkg")
+		if [[ "$pkg" =~ ^([^[:space:]]+)[[:space:]]+v[0-9] ]]; then
+			CARGO_PACKAGES+=("${BASH_REMATCH[1]}")
 		fi
-	done < <(printf '%s\n' "$output" | rg -N '^\S+\s+v\d' | rg -o '^\S+')
+	done <<<"$output"
 }
 
 cargo_package_installed() {

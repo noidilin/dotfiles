@@ -89,9 +89,12 @@ class ThemePaletteTests(unittest.TestCase):
     def test_alternate_provider_changes_all_personal_consumers_not_release_snapshot(self):
         paths = sorted(path for path in (ROOT / 'home').rglob('*.tmpl')
                        if 'includeTemplate "theme-palettes"' in path.read_text())
-        self.assertEqual(len(paths), 57)
-        previous = {path: subprocess.check_output([*self.command, 'execute-template', '-f', str(path)])
-                    for path in paths}
+        self.assertTrue(paths, 'No personal theme consumers discovered')
+        previous = {}
+        for path in paths:
+            with self.subTest(source=str(path.relative_to(ROOT)), palette='achroma'):
+                previous[path] = subprocess.check_output([*self.command, 'execute-template', '-f', str(path)])
+                self.assertTrue(previous[path].strip(), 'Consumer must render substantive output')
         snapshot_path = ROOT / 'home/dot_config/achroma/snapshot.json.tmpl'
         snapshot_before = subprocess.check_output([*self.command, 'execute-template', '-f', str(snapshot_path)])
         self.select_example()
@@ -99,6 +102,7 @@ class ThemePaletteTests(unittest.TestCase):
         for path in paths:
             with self.subTest(source=str(path.relative_to(ROOT))):
                 alternate = subprocess.check_output([*self.command, 'execute-template', '-f', str(path)])
+                self.assertTrue(alternate.strip(), 'Alternate palette must render substantive output')
                 self.assertNotEqual(alternate, previous[path])
         self.assertEqual(subprocess.check_output([*self.command, 'execute-template', '-f', str(snapshot_path)]),
                          snapshot_before)

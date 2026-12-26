@@ -7,14 +7,15 @@ function Get-UvInstalledTools {
 
     $script:UvTools = @()
     $rawOutput = mise exec -- uv tool list 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $rawOutput) {
+    if ($LASTEXITCODE -ne 0) {
+        Write-ErrorLine "Failed to query installed uv packages"
+        Add-Failure -Manager "uv" -Package "list"
         return $script:UvTools
     }
 
-    $packages = $rawOutput | rg -N '^\S+\s+v\d' | rg -o '^\S+' | rg -v '^Installed$'
-    foreach ($pkg in $packages) {
-        if ($pkg) {
-            $script:UvTools += $pkg
+    foreach ($line in $rawOutput) {
+        if ($line -match '^(\S+)\s+v\d' -and $Matches[1] -ne 'Installed') {
+            $script:UvTools += $Matches[1]
         }
     }
 

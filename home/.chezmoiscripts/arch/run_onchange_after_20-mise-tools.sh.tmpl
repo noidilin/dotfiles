@@ -34,7 +34,8 @@ echo -e "${GRAY}Using mise config: $MISE_CONFIG${RESET}"
 
 echo -e "\n${YELLOW}Installing tools from mise config...${RESET}"
 if ! mise install; then
-  echo -e "${RED}WARNING: Some mise tools may have failed to install${RESET}"
+  echo -e "${RED}ERROR: Some mise tools failed to install${RESET}"
+  exit 1
 fi
 
 echo -e "\n${WHITE}Mise tools installation complete!${RESET}"

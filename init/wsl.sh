@@ -68,6 +68,10 @@ if ! command_exists "op.exe"; then
 		"Please complete Windows setup first using init/win.ps1 to install 1Password, then restart WSL"
 fi
 
+# Desktop integration may authenticate without a successful signin command.
+if ! op.exe whoami &>/dev/null; then
+	op.exe signin >/dev/null || true
+fi
 if ! op.exe whoami &>/dev/null; then
 	stop_on_error "1Password authentication failed" \
 		"Please sign in to 1Password desktop app on Windows (should be configured via init/win.ps1)"
@@ -146,7 +150,7 @@ echo -e "${GRAY}  Mise-managed tools available via 'mise exec' in scripts${RESET
 echo ""
 
 if ! chezmoi apply; then
-	stop_on_error "Chezmoi apply failed" "Check your age passphrase and try again"
+	stop_on_error "Chezmoi apply failed" "Check the chezmoi error above and try again"
 fi
 
 print_success "Dotfiles applied successfully"

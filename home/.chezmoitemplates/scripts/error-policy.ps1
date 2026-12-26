@@ -41,3 +41,11 @@ function Write-InstallSummary {
         }
     }
 }
+
+function Complete-Install {
+    Write-InstallSummary
+    if ($script:FailedCount -gt 0) {
+        exit 1
+    }
+    exit 0
+}

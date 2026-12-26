@@ -33,11 +33,12 @@ if command -v yay &>/dev/null; then
   {{- end }}
   {{- end }}
 else
-  print_warn "yay not installed, skipping AUR packages"
+  print_error "yay not installed; AUR packages require a retry"
+  record_failed "yay" "prerequisite"
 fi
 
 print_info ""
 print_info "Common package installation complete!"
-print_summary
+finish_install
 
 {{- end }}

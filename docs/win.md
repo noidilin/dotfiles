@@ -34,12 +34,16 @@ Use **_Rufus_** to make iso USB drive to avoid microsoft online account validati
 
 ### `~/.local/etc/`
 
-- `resolve`: manually link 'Resolve Project' as database and import preference
+- `resolve`: import preferences. Historical project databases are now in
+  [`archive/resolve/`](../archive/README.md), outside the applied configuration;
+  restore a copy into a separate library through Resolve, not over an active one.
 - `firefox`: global speed, tampermonkey, tweaks for yt
-- `stylus`: achroma.json
+- Stylus: follow [the Achroma browser import workflow](achroma-stylus.md).
 - `shareX`: theme, config (manually assign config path in the app)
 - `pureref`: theme (manually import theme to app)
-- `keyboard`: bioi g60, cidoo abm066, dz60, lot60
+- `keyboard`: bioi g60, cidoo abm066, dz60, lot60 layouts and firmware. The
+  historical keyboard utility ZIP is retained under `archive/keyboard/` and is
+  not installed by bootstrap.
 - `blender`: config, preset theme
 
 ### Resolve plugin

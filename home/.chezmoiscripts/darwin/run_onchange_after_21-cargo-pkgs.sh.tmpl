@@ -13,11 +13,11 @@ set -euo pipefail
 
 print_header "Installing cargo packages"
 
-require_command_or_skip "mise" "WARNING: mise is not installed (skipping cargo packages)"
+require_command_or_exit "mise" "ERROR: mise is not installed (cannot install cargo packages)"
 
 if ! cargo_version=$(mise exec -- cargo --version 2>/dev/null); then
-  print_error "WARNING: cargo is not available via mise (skipping cargo packages)"
-  exit 0
+  print_error "ERROR: cargo is not available via mise (cannot install cargo packages)"
+  exit 1
 fi
 
 {{- if .pkgs.cargo }}
@@ -33,5 +33,5 @@ print_skip "No cargo packages declared (skipping)"
 
 print_info ""
 print_info "cargo package installation complete!"
-print_summary
+finish_install
 {{- end }}

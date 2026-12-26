@@ -10,8 +10,8 @@ Write-Host "=== Installing uv tool packages ===" -ForegroundColor Yellow
 {{ include ".chezmoitemplates/scripts/lib/powershell/common.ps1" }}
 {{ include ".chezmoitemplates/scripts/lib/powershell/uv.ps1" }}
 
-if (!(Assert-MiseToolOrSkip -Tool "uv" -MissingMiseMessage "WARNING: mise is not installed (skipping uv packages)" -MissingToolMessage "WARNING: uv is not available via mise (skipping uv packages)")) {
-    exit 0
+if (!(Test-MiseToolAvailable -Tool "uv" -MissingMiseMessage "ERROR: mise is not installed (cannot install uv packages)" -MissingToolMessage "ERROR: uv is not available via mise (cannot install uv packages)")) {
+    exit 1
 }
 
 $uvVersion = $script:MiseToolVersion
@@ -27,5 +27,5 @@ Write-Host "No uv tools declared (skipping)" -ForegroundColor DarkGray
 {{- end }}
 
 Write-Host "`nuv tool installation complete!" -ForegroundColor White
-Write-InstallSummary
+Complete-Install
 {{- end }}

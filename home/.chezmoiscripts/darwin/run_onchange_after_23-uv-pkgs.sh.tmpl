@@ -13,11 +13,11 @@ set -euo pipefail
 
 print_header "Installing uv tool packages"
 
-require_command_or_skip "mise" "WARNING: mise is not installed (skipping uv packages)"
+require_command_or_exit "mise" "ERROR: mise is not installed (cannot install uv packages)"
 
 if ! uv_version=$(mise exec -- uv --version 2>/dev/null); then
-  print_error "WARNING: uv is not available via mise (skipping uv packages)"
-  exit 0
+  print_error "ERROR: uv is not available via mise (cannot install uv packages)"
+  exit 1
 fi
 
 {{- if .pkgs.uv }}
@@ -33,5 +33,5 @@ print_skip "No uv tools declared (skipping)"
 
 print_info ""
 print_info "uv tool installation complete!"
-print_summary
+finish_install
 {{- end }}

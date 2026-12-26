@@ -13,3 +13,8 @@ home/dot_config/nushell/history.txt
 home/dot_local/share/achroma/
 home/dot_cache/achroma/
 home/dot_config/achroma/current
+
+# Reference backups belong outside the applied home tree.
+home/dot_local/etc/resolve/Resolve Projects/
+home/dot_local/etc/resolve/*.diskdb
+home/dot_local/etc/keyboard/special/*.zip

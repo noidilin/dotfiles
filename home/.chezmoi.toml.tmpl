@@ -26,17 +26,27 @@
 {{- if eq .chezmoi.os "windows" -}}
 {{-   $shell = "pwsh" -}}
 {{- end -}}
-encryption = "age"
+{{- $legacyAge := false -}}
+{{- if hasKey . "legacyAge" -}}
+{{-   if not (kindIs "bool" .legacyAge) -}}
+{{-     fail "legacyAge must be a boolean" -}}
+{{-   end -}}
+{{-   $legacyAge = .legacyAge -}}
+{{- end -}}
 progress = true
+{{ if $legacyAge }}
+encryption = "age"
 
 [age]
 identity = "{{ .chezmoi.homeDir }}/.config/chezmoi/.chezmoi-crypto-key.txt"
 recipient = "age142jxxglda43ghtr5l27h06arhazze8lleu80lap0s2sfawjywgqqj9pnc2"
+{{ end }}
 
 [completion]
 custom = true
 
 [data]
+  legacyAge = {{ $legacyAge }}
   osId = {{ $osId | quote }}
   isWsl = {{ $isWsl }}
   archEnv = {{ $archEnv | quote }}

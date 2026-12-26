@@ -38,6 +38,18 @@ function Test-CommandExists
   $null -ne (Get-Command $Command -ErrorAction SilentlyContinue)
 }
 
+function Test-OnePasswordAccess
+{
+  try
+  {
+    op whoami *> $null
+    return $LASTEXITCODE -eq 0
+  } catch
+  {
+    return $false
+  }
+}
+
 function Write-ManualStep
 {
   param(
@@ -63,6 +75,60 @@ function Get-UserConfirmation
   return $response -match '^[Yy]'
 }
 
+# The mutable LTS asset has no pinned upstream digest here. These checks are
+# plausibility checks, not cryptographic integrity/authenticity verification.
+function Test-RimeModel
+{
+  param([string]$Path)
+  if (-not [System.IO.File]::Exists($Path)) { return $false }
+  if ((Get-Item -LiteralPath $Path).Length -lt 199229440) { return $false }
+  $stream = [System.IO.File]::OpenRead($Path)
+  try
+  {
+    $header = New-Object byte[] 17
+    if ($stream.Read($header, 0, 17) -ne 17) { return $false }
+    return [System.Text.Encoding]::ASCII.GetString($header) -ceq "Rime::Grammar/1.0"
+  } finally
+  {
+    $stream.Dispose()
+  }
+}
+
+function Save-RimeModel
+{
+  param([string]$Path, [string]$Uri)
+  if (Test-RimeModel $Path) { return }
+  $tempFile = "$Path.tmp.$([System.Guid]::NewGuid().ToString('N'))"
+  try
+  {
+    # PassThru exposes the advertised length so a short response is rejected.
+    $response = Invoke-WebRequest -Uri $Uri -OutFile $tempFile -UseBasicParsing -PassThru -ErrorAction Stop
+    $contentLength = $response.Headers['Content-Length']
+    if ($null -ne $contentLength -and [long]$contentLength -ge 0 -and
+        (Get-Item -LiteralPath $tempFile).Length -ne [long]$contentLength)
+    {
+      throw "Downloaded Rime model does not match Content-Length"
+    }
+    if (-not (Test-RimeModel $tempFile))
+    {
+      throw "Downloaded Rime model failed format/size validation"
+    }
+    if ([System.IO.File]::Exists($Path))
+    {
+      [System.IO.File]::Replace($tempFile, $Path, $null)
+    } else
+    {
+      [System.IO.File]::Move($tempFile, $Path)
+    }
+  } finally
+  {
+    if ([System.IO.File]::Exists($tempFile))
+    {
+      Remove-Item -LiteralPath $tempFile -Force -ErrorAction Stop
+    }
+  }
+}
+
 Clear-Host
 Write-Host "═══════════════════════════════════════════════════════════" -ForegroundColor White
 Write-Host "  Windows Bootstrap Script for Dotfiles" -ForegroundColor White
@@ -84,7 +150,7 @@ Write-ManualStep "Prerequisites Check" @(
   "",
   "  ✓ Windows 10/11 with PowerShell 5.1+",
   "  ✓ Internet access and GitHub connectivity",
-  "  ✓ Age passphrase ready (for decrypting chezmoi encrypted files)",
+  "  ✓ Age passphrase only if explicitly enabling legacy age support",
   "",
   "Note: Some steps will require manual configuration:",
   "  • 1Password sign-in and SSH agent setup",
@@ -251,10 +317,27 @@ Write-ManualStep "1Password Configuration" @(
   "  2. Sign in to your account",
   "  3. Go to Settings → Developer",
   "  4. Check 'Use the SSH agent'",
-  "  5. Verify github-win key exists by running:",
+  "  5. Enable 'Integrate with 1Password CLI'",
+  "  6. Verify github-win key exists by running:",
   "     op item get `"github-win`" --fields `"public key`"",
   ""
 )
+
+Write-Step "Verifying 1Password CLI access..."
+if (-not (Test-CommandExists "op"))
+{
+  Stop-OnError "1Password CLI not found" "Restart PowerShell after installing 1Password CLI"
+}
+if (-not (Test-OnePasswordAccess))
+{
+  # Sign-in output can contain session tokens; whoami is the authentication gate.
+  try { op signin > $null } catch { } # Desktop integration may still authenticate.
+}
+if (-not (Test-OnePasswordAccess))
+{
+  Stop-OnError "1Password authentication failed" "Sign in to the desktop app and enable CLI integration"
+}
+Write-Success "1Password CLI verified"
 
 Write-ManualStep "Symlink Privileges" @(
   "Developer Mode has been enabled via registry.",
@@ -301,7 +384,7 @@ try
   chezmoi apply
   if ($LASTEXITCODE -ne 0 -and $null -ne $LASTEXITCODE)
   {
-    Stop-OnError "Chezmoi apply failed" "Check your age passphrase and try again"
+    Stop-OnError "Chezmoi apply failed" "Check the chezmoi error above and try again"
   }
   Write-Success "Dotfiles applied successfully"
 } catch
@@ -319,7 +402,7 @@ if (-not (Test-Path $RIME_DIR))
   New-Item -ItemType Directory -Path $RIME_DIR -Force | Out-Null
 }
 
-if (-not (Test-Path $GRAM_FILE))
+if (-not (Test-RimeModel $GRAM_FILE))
 {
   Write-Host "  The Wanxiang language model improves Chinese input accuracy (197MB download)" -ForegroundColor DarkGray
   if (Get-UserConfirmation "  Do you want to download the Rime language model now?")
@@ -327,7 +410,7 @@ if (-not (Test-Path $GRAM_FILE))
     Write-Host "  Downloading from GitHub..." -ForegroundColor DarkGray
     try
     {
-      Invoke-WebRequest -Uri $GRAM_URL -OutFile $GRAM_FILE -UseBasicParsing
+      Save-RimeModel -Path $GRAM_FILE -Uri $GRAM_URL
       Write-Success "Rime language model downloaded successfully"
     } catch
     {
@@ -340,7 +423,7 @@ if (-not (Test-Path $GRAM_FILE))
   }
 } else
 {
-  Write-Success "Rime language model already exists"
+  Write-Success "Rime language model already passes format/size validation"
 }
 
 Write-Host "`n═══════════════════════════════════════════════════════════" -ForegroundColor White

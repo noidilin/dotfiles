@@ -9,15 +9,17 @@ uv_load_tools() {
 	uv_cache_loaded=1
 	local output
 	if ! output=$(mise exec -- uv tool list 2>/dev/null); then
+		print_error "Failed to query installed uv packages"
+		record_failed "uv" "list"
 		UV_TOOLS=()
 		return
 	fi
 
 	while IFS= read -r pkg; do
-		if [[ -n "$pkg" ]]; then
-			UV_TOOLS+=("$pkg")
+		if [[ "$pkg" =~ ^([^[:space:]]+)[[:space:]]+v[0-9] && "${BASH_REMATCH[1]}" != Installed ]]; then
+			UV_TOOLS+=("${BASH_REMATCH[1]}")
 		fi
-	done < <(printf '%s\n' "$output" | rg -N '^\S+\s+v\d' | rg -o '^\S+' | rg -v '^Installed$')
+	done <<<"$output"
 }
 
 uv_tool_installed() {

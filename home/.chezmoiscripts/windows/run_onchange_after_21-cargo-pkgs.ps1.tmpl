@@ -10,8 +10,8 @@ Write-Host "=== Installing cargo packages ===" -ForegroundColor Yellow
 {{ include ".chezmoitemplates/scripts/lib/powershell/common.ps1" }}
 {{ include ".chezmoitemplates/scripts/lib/powershell/cargo.ps1" }}
 
-if (!(Assert-MiseToolOrSkip -Tool "cargo" -MissingMiseMessage "WARNING: mise is not installed (skipping cargo packages)" -MissingToolMessage "WARNING: cargo is not available via mise (skipping cargo packages)")) {
-    exit 0
+if (!(Test-MiseToolAvailable -Tool "cargo" -MissingMiseMessage "ERROR: mise is not installed (cannot install cargo packages)" -MissingToolMessage "ERROR: cargo is not available via mise (cannot install cargo packages)")) {
+    exit 1
 }
 
 $cargoVersion = $script:MiseToolVersion
@@ -27,5 +27,5 @@ Write-Host "No cargo packages declared (skipping)" -ForegroundColor DarkGray
 {{- end }}
 
 Write-Host "`ncargo package installation complete!" -ForegroundColor White
-Write-InstallSummary
+Complete-Install
 {{- end }}

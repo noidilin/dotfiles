@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Settings/DeliverPresetList.xml",
+      "archive": "archive/resolve/Resolve Projects/Settings/DeliverPresetList.xml",
+      "sha256": "ddab5e1d06e9f9351ca7e91b62d118dfe8a2cce0b3aa63eea340d473ec603219"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Settings/PTZRInputPresetList.xml",
+      "archive": "archive/resolve/Resolve Projects/Settings/PTZRInputPresetList.xml",
+      "sha256": "cfa5a0d1298b90b667f063e4cbccaf091df09df8be0493cbb93c1dbd47f7ed36"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Settings/PTZROutputPresetList.xml",
+      "archive": "archive/resolve/Resolve Projects/Settings/PTZROutputPresetList.xml",
+      "sha256": "3012b9353baae784a82244c1ca491378fd4bf55e6d90f3a34ef413910ab6e321"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Settings/SYSTEM CONFIG.xml",
+      "archive": "archive/resolve/Resolve Projects/Settings/SYSTEM CONFIG.xml",
+      "sha256": "a9ef203bd8b5ff34983d9e84257827fea4bcea85ef776fccde7664bb5ad7073d"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Settings/SlatePresetList.xml",
+      "archive": "archive/resolve/Resolve Projects/Settings/SlatePresetList.xml",
+      "sha256": "70ec824bbf178c7290b7f628c56e67e6e2e823de2e9c41cc945d10d2f4dc612e"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Settings/WindowsPresetList.xml",
+      "archive": "archive/resolve/Resolve Projects/Settings/WindowsPresetList.xml",
+      "sha256": "f4b69dfae7fafc983ddf17f111620b5caf1339091265789dc28d13050300713e"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/SoundLib.db",
+      "archive": "archive/resolve/Resolve Projects/SoundLib.db",
+      "sha256": "8629ac5df37932022e631f5dcbb3a96614d05e70154491dea7da7c32d3b88c7b"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/admin/Configs/User Default Config.xml",
+      "archive": "archive/resolve/Resolve Projects/Users/admin/Configs/User Default Config.xml",
+      "sha256": "e0c0743d4384494083ea6ad192774070f1d1adde7e13008afceadd53b341516b"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/admin/ProjectMetadataCache/Metadata.db",
+      "archive": "archive/resolve/Resolve Projects/Users/admin/ProjectMetadataCache/Metadata.db",
+      "sha256": "a552a4f8359d8b0253669b80a713f4fac23031494d626449013eeb76aad255a2"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/admin/User.db",
+      "archive": "archive/resolve/Resolve Projects/Users/admin/User.db",
+      "sha256": "8674998cd2125cfd6862447d2093817a2d0c0173ce2ac566f983f55d14a3c789"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/Configs/User Default Config.xml",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/Configs/User Default Config.xml",
+      "sha256": "ac948ab2c11ea7e253503d82abe510e9709acb784056ef1af055866b17d75a6b"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/ProjectMetadataCache/Metadata.db",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/ProjectMetadataCache/Metadata.db",
+      "sha256": "ddba9da5075d077806e4804c96d59af6f70c120cdf49844e420a4f43bc7ad582"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/Projects/360/Batch Renders/42590a99-d091-44a9-a946-dad87273a7f0.xml",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/Projects/360/Batch Renders/42590a99-d091-44a9-a946-dad87273a7f0.xml",
+      "sha256": "828e4dd0261d180c9b0de3707a2e099038256aef69e4a28c8fae580fb5d040d1"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/Projects/360/Batch Renders/56e2fb16-9788-4e4d-847b-8921888ec1b9.xml",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/Projects/360/Batch Renders/56e2fb16-9788-4e4d-847b-8921888ec1b9.xml",
+      "sha256": "dfdca885e315951e829e4fb6e8edc312f7b085426c9b70bcb01b836e55d773e6"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/Projects/360/Project.db",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/Projects/360/Project.db",
+      "sha256": "a86aca4dbee1e9a95e51d06ad3e7357886a5bed5b9862c0dd9a38e7dab657fd9"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/Projects/YT-000/Project.db",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/Projects/YT-000/Project.db",
+      "sha256": "6d0d0dd75ec8a2144156c48b2c073f5ff438a410c2b1a2cb85441679a2e69553"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/Projects/paper-02/Batch Renders/cf7b40e0-6f0e-479f-9852-a04b138e0ead.xml",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/Projects/paper-02/Batch Renders/cf7b40e0-6f0e-479f-9852-a04b138e0ead.xml",
+      "sha256": "8fe74e918ed3e34e4eaed9a238880b192892b1db83f304988acc95a0c8ed2165"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/Projects/paper-02/Batch Renders/e2b60f7f-f033-4dd0-9ecf-08b472360ff3.xml",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/Projects/paper-02/Batch Renders/e2b60f7f-f033-4dd0-9ecf-08b472360ff3.xml",
+      "sha256": "03a8c25d7296920073e53a0d0513b26759a8cac4e222c826ee6b96e250e3f84e"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/Projects/paper-02/Project.db",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/Projects/paper-02/Project.db",
+      "sha256": "b0402553f303831e6b73a245bdf8161190a1bb8d265a40d1070d1e8baae2a2c1"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/Projects/vlog-japan-202401/Project.db",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/Projects/vlog-japan-202401/Project.db",
+      "sha256": "0239abaff87d06ab73570f0aed716abd808dae20bf2e4414de85959400cef7bf"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/Projects/workbench/Project.db",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/Projects/workbench/Project.db",
+      "sha256": "1790ed43f0c10a4dde78edd849ceea90530755b42847ced5c60d0eab39bbf180"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/Projects/xinxi-03/Project.db",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/Projects/xinxi-03/Project.db",
+      "sha256": "79534e4a5a8d69b0630fbadaf34852394d1a551149d9ee180575796087caed76"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/Projects/xinxi-04/Batch Renders/2cabb8dd-41a5-4393-ab04-b8a616b2774e.xml",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/Projects/xinxi-04/Batch Renders/2cabb8dd-41a5-4393-ab04-b8a616b2774e.xml",
+      "sha256": "1cbb62768ae6916aabe036e4d7b54eee6a77f03c92c2230d87b4672b9f5bfc75"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/Projects/xinxi-04/Project.db",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/Projects/xinxi-04/Project.db",
+      "sha256": "c1732b00590ba1d76165a8e7921b58e691af6b5efcd2c6af46dad3896da5ab42"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/Resolve Projects/Users/guest/User.db",
+      "archive": "archive/resolve/Resolve Projects/Users/guest/User.db",
+      "sha256": "e3fc0b51aaabc29e71524e2ca46d7af03c3525a8adb4b97c2218e75180c716dc"
+    },
+    {
+      "original": "home/dot_local/etc/resolve/noidilin.resolve.diskdb",
+      "archive": "archive/resolve/noidilin.resolve.diskdb",
+      "sha256": "cc7f78945394fb1d6823678031676eef3e290846296f1ca7d364a4ea6050edc8"
+    },
+    {
+      "original": "home/dot_local/etc/keyboard/special/image-custom-tool-0703-abm066.zip",
+      "archive": "archive/keyboard/image-custom-tool-0703-abm066.zip",
+      "sha256": "a47d10c99e23ce91c65f5d6840c55d77b7f79befdac3bc4faf63b2a39ba0307a"
+    }
+  ]
+}

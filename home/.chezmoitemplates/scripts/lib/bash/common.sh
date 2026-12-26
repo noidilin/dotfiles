@@ -48,15 +48,3 @@ require_command_or_exit() {
 	fi
 	exit 1
 }
-
-require_command_or_skip() {
-	local command_name="$1"
-	local skip_message="$2"
-
-	if command -v "$command_name" &>/dev/null; then
-		return 0
-	fi
-
-	print_error "$skip_message"
-	exit 0
-}

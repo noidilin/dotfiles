@@ -4,9 +4,23 @@
 
 - A chezmoi-managed dotfiles repo that supports windows, arch WSL2, arch linux, macOS
 - Config files are in `home/dot_config/`
-  - `age` encryption support is configured in `home/.chezmoi.toml.tmpl`, but there are currently no repo-managed encrypted secrets in this repository
+  - Legacy `age` encryption is opt-in via boolean `data.legacyAge`; there are currently no repo-managed encrypted secrets
+  - Historical project databases and installer archives belong in `archive/`, outside the `home/` source root; never add runtime backups to applied configuration
   - Platform-specific files are filtered via `home/.chezmoiignore`
 - Nushell (nu) is primary shell on all platforms
+
+## Safe Changes and Validation
+
+- Never run bootstrap scripts or live `chezmoi apply` as a test.
+- Use scratch homes, isolated template rendering, and stub package managers.
+- Preserve non-link symlink targets in unique sibling backups; never recursively
+  delete application data to install a link. Roll back on link creation failure.
+- Required package failures must return nonzero so chezmoi retries failed scripts.
+  `DOTFILES_STRICT=1` additionally enables immediate failure.
+- Download to temporary sibling files, validate, then rename; existence alone is
+  not evidence that a large download completed.
+- Run `python3 -m unittest discover -s scripts/bootstrap -v`, plus the theme and
+  Achroma integration suites documented in README.md.
 
 ---
 
@@ -34,7 +48,7 @@ Environment variables are configured in **three independent layers** with a **un
   - **Location:** `~/.config/nushell/env/*.nu`
   - **Purpose:** Provides environment variables for interactive nushell sessions
   - **Usage:** Loaded when launching interactive nushell shell
-  - **Note:** Maintains independent PATH management as fallback for non-mise contexts
+  - **Note:** Generates fallback PATH additions from the same `env.path` list as mise, with deduplication
 
 ---
 
@@ -66,15 +80,14 @@ Environment variables are configured in **three independent layers** with a **un
 
 > [!NOTE]
 > WSL2 does not need setup SSH because it uses Windows SSH via interop (`ssh.exe`), which reads Windows SSH configuration.
-
-> [!NOTE]
+>
 > Windows and macOS Rime/Fcitx5 setup has been migrated to their respective init scripts (`init/win.ps1` and `init/darwin.sh`) for better bootstrap experience. Arch Linux retains the chezmoi script for potential future native desktop setup.
 
 ### Platform-Specific Wrappers
 
 Scripts use templating to select platform-specific implementations:
 
-```
+```text
 run_onchange_after_10-install-system-packages.sh.tmpl
 ├── Windows: install-scoop-packages.ps1
 └── Linux: install-packages-arch.sh (pacman)

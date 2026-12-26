@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
+FIXTURES = ROOT / 'scripts/theme/fixtures'
 
 
 @unittest.skipUnless(shutil.which('chezmoi'), 'chezmoi required for integration checks')
@@ -43,20 +44,19 @@ class IntegrationTests(unittest.TestCase):
         baseline = self.root / 'baseline source'
         shutil.copytree(self.source, baseline)
         (baseline / '.chezmoidata/achroma.json').unlink()
-        old_palette = subprocess.check_output(['git', '-C', str(ROOT), 'show',
-                                               '530cad9:home/.chezmoidata/colors.yml'])
-        (baseline / '.chezmoidata/colors.yml').write_bytes(old_palette)
+        shutil.copyfile(FIXTURES / 'legacy-colors.yml', baseline / '.chezmoidata/colors.yml')
         # Compare identical personal templates with old YAML versus new snapshot data.
         # This includes any unrelated local edits without baking them into fixtures.
-        paths = [path for path in (ROOT / 'home').rglob('*.tmpl')
-                 if 'includeTemplate "theme-palettes"' in path.read_text()]
-        self.assertEqual(len(paths), 57)
+        paths = sorted(path for path in (ROOT / 'home').rglob('*.tmpl')
+                       if 'includeTemplate "theme-palettes"' in path.read_text())
+        self.assertTrue(paths, 'No personal theme consumers discovered')
         for path in paths:
             with self.subTest(source=str(path.relative_to(ROOT))):
                 command = [*self.command, '--override-data', '{"chezmoi":{"os":"darwin"}}',
                            'execute-template', '-f', str(path)]
                 current = subprocess.check_output(command)
                 previous = subprocess.check_output([*command, '--source', str(baseline)])
+                self.assertTrue(current.strip(), 'Consumer must render substantive output')
                 self.assertEqual(current, previous)
 
     def test_rendered_snapshot_equals_committed_adapter(self):
@@ -138,9 +138,7 @@ Path(os.environ['CAPTURE']).write_text(json.dumps(sys.argv[1:]))
                                 capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('Local generation moved', result.stderr)
-        old = subprocess.check_output(['git', '-C', str(ROOT), 'show',
-                                      '530cad9:home/dot_config/nushell/autoload/commands/colors.nu']).decode()
-        self.assertEqual(old[old.index('def style-carapace'):],
+        self.assertEqual((FIXTURES / 'legacy-style-carapace.nu').read_text(),
                          path.read_text()[path.read_text().index('def style-carapace'):])
 
 

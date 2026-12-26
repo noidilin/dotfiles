@@ -41,3 +41,11 @@ print_summary() {
 		done
 	fi
 }
+
+finish_install() {
+	print_summary
+	if [[ $failed_count -gt 0 ]]; then
+		exit 1
+	fi
+	exit 0
+}

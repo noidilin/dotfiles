@@ -9,6 +9,8 @@ yay_load_packages() {
 	yay_cache_loaded=1
 	local output
 	if ! output=$(yay -Qm 2>/dev/null); then
+		print_error "Failed to query installed yay packages"
+		record_failed "yay" "list"
 		YAY_INSTALLED=()
 		return
 	fi

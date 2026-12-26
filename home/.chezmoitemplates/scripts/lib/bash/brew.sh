@@ -10,7 +10,10 @@ brew_update_once() {
 
 	brew_updated=1
 	print_warn "Updating Homebrew..."
-	brew update
+	if ! brew update; then
+		print_error "Failed to update Homebrew"
+		record_failed "brew" "update"
+	fi
 }
 
 brew_load_packages() {
@@ -22,7 +25,8 @@ brew_load_packages() {
 	local output
 
 	if ! output=$(brew list --formula 2>/dev/null); then
-		print_error "WARNING: Failed to query installed formulae"
+		print_error "Failed to query installed formulae"
+		record_failed "brew" "list-formula"
 		BREW_FORMULAE=()
 	else
 		while IFS= read -r pkg; do
@@ -33,7 +37,8 @@ brew_load_packages() {
 	fi
 
 	if ! output=$(brew list --cask 2>/dev/null); then
-		print_error "WARNING: Failed to query installed casks"
+		print_error "Failed to query installed casks"
+		record_failed "brew" "list-cask"
 		BREW_CASKS=()
 	else
 		while IFS= read -r pkg; do

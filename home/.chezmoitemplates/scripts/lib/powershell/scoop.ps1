@@ -58,14 +58,16 @@ function Get-ScoopInstalledPackages {
 
     try {
         $installed = scoop list 2>$null
-        if ($LASTEXITCODE -ne 0 -or -not $installed) {
-            Write-ErrorLine "WARNING: Failed to query installed packages (skipping all)"
+        if ($LASTEXITCODE -ne 0) {
+            Write-ErrorLine "Failed to query installed packages"
+            Add-Failure -Manager "scoop" -Package "list"
             return $script:ScoopPackages
         }
 
         $script:ScoopPackages = @($installed.Name)
     } catch {
-        Write-ErrorLine "WARNING: Failed to query installed packages: $_"
+        Write-ErrorLine "Failed to query installed packages: $_"
+        Add-Failure -Manager "scoop" -Package "list"
     }
 
     return $script:ScoopPackages

@@ -29,5 +29,5 @@ Install-WinGetPackage "{{ $pkg.winget }}"
 {{- end }}
 
 Write-Host "`nCommon package installation complete!" -ForegroundColor White
-Write-InstallSummary
+Complete-Install
 {{- end }}

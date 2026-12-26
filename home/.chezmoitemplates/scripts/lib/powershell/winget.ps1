@@ -11,11 +11,12 @@ function Get-WingetInstalledPackages {
     try {
         winget export -o $tempFile --accept-source-agreements 2>$null | Out-Null
         if ($LASTEXITCODE -ne 0 -or !(Test-Path $tempFile)) {
-            Write-ErrorLine "WARNING: Failed to query installed packages (skipping all)"
+            Write-ErrorLine "Failed to query installed packages"
+            Add-Failure -Manager "winget" -Package "list"
             return $script:WingetPackages
         }
 
-        $jsonContent = Get-Content $tempFile -Raw | ConvertFrom-Json
+        $jsonContent = Get-Content $tempFile -Raw | ConvertFrom-Json -ErrorAction Stop
         if ($jsonContent.Sources) {
             foreach ($source in $jsonContent.Sources) {
                 if ($source.Packages) {
@@ -28,7 +29,8 @@ function Get-WingetInstalledPackages {
             }
         }
     } catch {
-        Write-ErrorLine "WARNING: Failed to parse installed packages: $_"
+        Write-ErrorLine "Failed to parse installed packages: $_"
+        Add-Failure -Manager "winget" -Package "list-parse"
     } finally {
         if (Test-Path $tempFile) {
             Remove-Item $tempFile -Force

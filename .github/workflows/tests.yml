@@ -1,0 +1,74 @@
+name: Dotfiles checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # The default shallow checkout is intentional: fixtures, not Git history,
+      # supply compatibility baselines. archive/ is included for manifest tests.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Set up pinned render dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$RUNNER_TEMP/dotfiles-tools"
+          mkdir -p "$tools/bin" "$tools/nu"
+          curl --fail --location --retry 3 \
+            https://github.com/twpayne/chezmoi/releases/download/v2.75.0/chezmoi_2.75.0_linux_amd64.tar.gz \
+            --output "$tools/chezmoi.tar.gz"
+          curl --fail --location --retry 3 \
+            https://github.com/nushell/nushell/releases/download/0.118.0/nu-0.118.0-x86_64-unknown-linux-gnu.tar.gz \
+            --output "$tools/nu.tar.gz"
+          echo "b98d9f3b398399417924a8f999b36a3bad6f970d0758897f7299abf437e18f84  $tools/chezmoi.tar.gz" | sha256sum --check --strict
+          echo "914a5c3ba77a5c9395400247fd132de523b94026c16ff26921434a7ecd67c010  $tools/nu.tar.gz" | sha256sum --check --strict
+          tar -xzf "$tools/chezmoi.tar.gz" -C "$tools/bin" chezmoi
+          tar -xzf "$tools/nu.tar.gz" -C "$tools/nu" --strip-components=1
+          cp "$tools/nu/nu" "$tools/bin/nu"
+          echo "$tools/bin" >> "$GITHUB_PATH"
+      - name: Require render and runtime test tools (no dependency skips)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tool in chezmoi nu bash pwsh; do command -v "$tool"; done
+          chezmoi --version
+          nu --version
+          pwsh --version
+      - name: Download and verify pinned Achroma test archive
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import urllib.request
+
+          release = json.loads(Path('home/.chezmoidata/achroma.json').read_text())['achroma']['release']
+          archive = Path(os.environ['RUNNER_TEMP']) / 'achroma-test.zip'
+          with urllib.request.urlopen(release['archiveUrl'], timeout=60) as response:
+              archive.write_bytes(response.read())
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          if digest != release['archiveSha256']:
+              raise SystemExit(f'Achroma archive SHA-256 mismatch: {digest}')
+          with open(os.environ['GITHUB_ENV'], 'a') as environment:
+              environment.write(f'ACHROMA_TEST_ARCHIVE={archive}\n')
+          print(f'Verified pinned Achroma {release["version"]}: {digest}')
+          PY
+      - name: Theme consumer coverage
+        run: python -m unittest discover -s scripts/theme -v
+      - name: Achroma install and integration tests
+        run: python -m unittest discover -s scripts/achroma -v
+      - name: Bootstrap tests and cross-platform render/syntax checks
+        run: python -m unittest discover -s scripts/bootstrap -v

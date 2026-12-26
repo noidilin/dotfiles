@@ -9,7 +9,15 @@ pnpm_load_packages() {
 	pnpm_cache_loaded=1
 	local output
 	if ! output=$(mise exec -- pnpm ls -g --depth=0 --json 2>/dev/null); then
+		print_error "Failed to query installed pnpm packages"
+		record_failed "pnpm" "list"
 		PNPM_INSTALLED=()
+		return
+	fi
+
+	if ! output=$(printf '%s\n' "$output" | jq -r '.[].dependencies // {} | keys[]'); then
+		print_error "Failed to parse installed pnpm packages (jq is required)"
+		record_failed "pnpm" "list-parse"
 		return
 	fi
 
@@ -17,7 +25,7 @@ pnpm_load_packages() {
 		if [[ -n "$pkg" ]]; then
 			PNPM_INSTALLED+=("$pkg")
 		fi
-	done < <(printf '%s\n' "$output" | jq -r '.[].dependencies // {} | keys[]')
+	done <<<"$output"
 }
 
 pnpm_package_installed() {

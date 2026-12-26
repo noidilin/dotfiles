@@ -5,3 +5,14 @@ $env.{{ $key }} = ($nu.home-dir | path join{{ range $pathParts }} {{ . | quote }
 {{- range $key, $pathParts := .env.other }}
 $env.{{ $key }} = ($nu.home-dir | path join{{ range $pathParts }} {{ . | quote }}{{ end }})
 {{- end }}
+
+# Match mise's shared PATH order when its shell integration is unavailable.
+$env.PATH = ([
+{{- range .env.path }}
+{{-   if eq . "CARGO_HOME" }}
+  ($env.CARGO_HOME | path join "bin")
+{{-   else }}
+  $env.{{ . }}
+{{-   end }}
+{{- end }}
+] | append $env.PATH | uniq)

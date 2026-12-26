@@ -7,14 +7,15 @@ function Get-CargoInstalledPackages {
 
     $script:CargoPackages = @()
     $rawOutput = mise exec -- cargo install --list 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $rawOutput) {
+    if ($LASTEXITCODE -ne 0) {
+        Write-ErrorLine "Failed to query installed cargo packages"
+        Add-Failure -Manager "cargo" -Package "list"
         return $script:CargoPackages
     }
 
-    $packages = $rawOutput | rg -N '^\S+\s+v\d' | rg -o '^\S+'
-    foreach ($pkg in $packages) {
-        if ($pkg) {
-            $script:CargoPackages += $pkg
+    foreach ($line in $rawOutput) {
+        if ($line -match '^(\S+)\s+v\d' -and $Matches[1] -ne 'Installed') {
+            $script:CargoPackages += $Matches[1]
         }
     }
 

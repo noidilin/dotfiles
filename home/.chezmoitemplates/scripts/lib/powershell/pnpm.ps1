@@ -7,14 +7,21 @@ function Get-PnpmInstalledPackages {
 
     $script:PnpmPackages = @()
     $rawOutput = mise exec -- pnpm ls -g --depth=0 --json 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $rawOutput) {
+    if ($LASTEXITCODE -ne 0) {
+        Write-ErrorLine "Failed to query installed pnpm packages"
+        Add-Failure -Manager "pnpm" -Package "list"
         return $script:PnpmPackages
     }
 
-    foreach ($project in ($rawOutput | Out-String | ConvertFrom-Json)) {
-        if ($project.dependencies) {
-            $script:PnpmPackages += $project.dependencies.PSObject.Properties.Name
+    try {
+        foreach ($project in ($rawOutput | Out-String | ConvertFrom-Json -ErrorAction Stop)) {
+            if ($project.dependencies) {
+                $script:PnpmPackages += $project.dependencies.PSObject.Properties.Name
+            }
         }
+    } catch {
+        Write-ErrorLine "Failed to parse installed pnpm packages: $_"
+        Add-Failure -Manager "pnpm" -Package "list-parse"
     }
 
     return $script:PnpmPackages

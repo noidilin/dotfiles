@@ -1,7 +1,14 @@
 #!/bin/bash
 # vim: ft=bash
 
-{{- if eq .chezmoi.os "linux" }}
+{{- $legacyAge := false -}}
+{{- if hasKey . "legacyAge" -}}
+{{-   if not (kindIs "bool" .legacyAge) -}}
+{{-     fail "legacyAge must be a boolean" -}}
+{{-   end -}}
+{{-   $legacyAge = .legacyAge -}}
+{{- end -}}
+{{- if and $legacyAge (eq .chezmoi.os "linux") }}
 
 set -euo pipefail
 

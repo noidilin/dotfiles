@@ -14,9 +14,9 @@ set -euo pipefail
 print_header "Installing platform-specific AUR packages (Arch Native - yay)"
 
 if ! command -v yay &>/dev/null; then
-  print_error "WARNING: yay is not installed (skipping AUR packages)"
+  print_error "ERROR: yay is not installed (cannot install AUR packages)"
   print_skip "Install yay first, then run: chezmoi apply"
-  exit 0
+  exit 1
 fi
 
 yay_version=$(yay_version_line)
@@ -40,6 +40,6 @@ yay_install_package "{{ . }}"
 
 print_info ""
 print_info "AUR package installation complete!"
-print_summary
+finish_install
 
 {{- end }}

@@ -2,23 +2,48 @@
 
 set -euo pipefail
 
+# The mutable LTS asset has no pinned upstream digest here. Check format and a
+# conservative size floor (190 MiB), not cryptographic integrity/authenticity.
+rime_model_valid() {
+	local model_file="$1"
+	[ -f "$model_file" ] || return 1
+	[ "$(LC_ALL=C wc -c < "$model_file")" -ge 199229440 ] || return 1
+	[ "$(LC_ALL=C head -c 17 "$model_file")" = 'Rime::Grammar/1.0' ]
+}
+
+download_rime_model() (
+	model_file="$1"
+	model_url="$2"
+	rime_model_valid "$model_file" && return 0
+	temp_file=$(mktemp "${model_file}.tmp.XXXXXX") || return 1
+	trap 'rm -f "$temp_file"' EXIT
+	trap 'exit 1' HUP INT TERM
+
+	if command -v curl >/dev/null 2>&1; then
+		curl -fsSL "$model_url" -o "$temp_file" || return 1
+	elif command -v wget >/dev/null 2>&1; then
+		wget -q "$model_url" -O "$temp_file" || return 1
+	else
+		echo "Error: Neither curl nor wget found. Please install one of them." >&2
+		return 1
+	fi
+	if ! rime_model_valid "$temp_file"; then
+		echo "Error: Downloaded Rime model failed format/size validation." >&2
+		return 1
+	fi
+	mv -f "$temp_file" "$model_file"
+)
+
 RIME_DIR="${HOME}/.config/rime"
 GRAM_FILE="${RIME_DIR}/wanxiang-lts-zh-hans.gram"
 GRAM_URL="https://github.com/amzxyz/RIME-LMDG/releases/download/LTS/wanxiang-lts-zh-hans.gram"
 
 mkdir -p "${RIME_DIR}"
 
-if [ ! -f "${GRAM_FILE}" ]; then
+if ! rime_model_valid "${GRAM_FILE}"; then
     echo "Downloading Rime language model (197MB)..."
-    if command -v curl >/dev/null 2>&1; then
-        curl -fsSL "${GRAM_URL}" -o "${GRAM_FILE}"
-    elif command -v wget >/dev/null 2>&1; then
-        wget -q "${GRAM_URL}" -O "${GRAM_FILE}"
-    else
-        echo "Error: Neither curl nor wget found. Please install one of them."
-        exit 1
-    fi
+    download_rime_model "${GRAM_FILE}" "${GRAM_URL}"
     echo "✓ Language model downloaded successfully"
 else
-    echo "✓ Language model already exists"
+    echo "✓ Language model already passes format/size validation"
 fi

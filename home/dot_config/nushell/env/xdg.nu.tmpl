@@ -1,0 +1,7 @@
+{{- range $key, $pathParts := .env.xdg }}
+$env.{{ $key }} = (if ($env.{{ $key }}? | is-empty) {
+  $nu.home-dir | path join{{ range $pathParts }} {{ . | quote }}{{ end }}
+} else {
+  $env.{{ $key }}
+})
+{{- end }}
