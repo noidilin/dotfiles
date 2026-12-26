@@ -11,10 +11,6 @@ pkgs:
       winget: "AgileBits.1Password"
       aur: "1password"
 
-    age:
-      brew: "age"
-      scoop: "age"
-      pacman: "age"
     chezmoi:
       brew: "chezmoi"
       scoop: "chezmoi"

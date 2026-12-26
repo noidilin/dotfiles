@@ -88,9 +88,8 @@ into releases: extension/app edits cannot mutate the retained payload.
 
 In Nushell, `stylus-check` verifies all installed payload/candidate files;
 `stylus-repair` runs idempotent installation/repair. `stylus-examine` opens the
-released report, or an explicitly supplied JSON file. Obsolete `stylus-build` and
-`stylus-update` fail with migration guidance, rather than invoking a hidden builder.
-`style-carapace` is unchanged and unrelated to this integration.
+released report, or an explicitly supplied JSON file. Build exports in the
+Achroma repository; update the reviewed release pin with `scripts/achroma/update.py`.
 
 Equivalent explicit invocations (substitute and quote actual XDG paths):
 

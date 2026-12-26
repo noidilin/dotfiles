@@ -28,7 +28,7 @@ irm https://raw.githubusercontent.com/noidilin/dotfiles/main/init/win.ps1 | iex
 **What it does:**
 
 - Installs Scoop package manager
-- Installs bootstrap tools (git, chezmoi, age, gsudo)
+- Installs bootstrap tools (git, chezmoi, gsudo)
 - Enables Developer Mode and symlink privileges
 - Installs and configures 1Password
 - Runs `chezmoi init --apply`
@@ -54,7 +54,7 @@ curl -fsSL https://raw.githubusercontent.com/noidilin/dotfiles/main/init/darwin.
 **What it does:**
 
 - Installs Homebrew package manager
-- Installs bootstrap tools (git, chezmoi, age)
+- Installs bootstrap tools (git, chezmoi)
 - Installs and configures 1Password
 - Runs `chezmoi init --apply`
 - Installs Fcitx5-Rime and optionally downloads the Rime language model
@@ -81,7 +81,7 @@ curl -fsSL https://raw.githubusercontent.com/noidilin/dotfiles/main/init/wsl.sh 
 
 - Verifies 1Password access via Windows interop
 - Updates system packages
-- Installs bootstrap tools (git, base-devel, openssh, chezmoi, age, yay)
+- Installs bootstrap tools (git, base-devel, openssh, chezmoi, yay)
 - Runs `chezmoi init --apply`
 
 **Time:** ~5-10 minutes (includes yay AUR helper build)
@@ -127,7 +127,6 @@ After dotfiles are applied, chezmoi automatically runs platform-specific scripts
 
 `run_once` records each successfully executed script content; `run_onchange`
 reruns when its rendered content differs from its last successful run. These prefixes do not create separate ordering phases.
-Legacy key decryption is disabled unless explicitly enabled (see below).
 
 **Package installation:**
 
@@ -167,9 +166,7 @@ the keyboard utility ZIP are retained under [`archive/`](archive/README.md),
 outside the chezmoi source root. They require manual recovery and are not copied
 into a new home. Existing live copies are not deleted by this migration.
 
-The retired `setup-win` directory and manual bootstrap guide are no longer part
-of this repository. Use the supported scripts in `init/`; Windows application
-setup notes remain in [`docs/win.md`](docs/win.md).
+Windows application setup notes are in [`docs/win.md`](docs/win.md).
 
 ### Validation
 
@@ -186,46 +183,11 @@ pin; see [`docs/achroma-stylus.md`](docs/achroma-stylus.md).
 
 ---
 
-## Age Bootstrap Status
+## Secrets
 
-> [!CAUTION]
-> This repo currently contains no repo-managed encrypted secrets. Legacy `age`
-> configuration and key decryption are disabled by default. A normal setup does
-> not require an age passphrase. Enable legacy support explicitly before adding
-> encrypted files.
+This repo does not manage encrypted secrets or restore an age identity. Use a
+secret manager for new secrets and keep recovery copies outside the repo.
 
-Reference: [Encryption - chezmoi](https://www.chezmoi.io/user-guide/frequently-asked-questions/encryption/)
-
-The current `age` bootstrap stack is still present in the repo:
-
-1. `home/.chezmoi.toml.tmpl`
-   Configures `chezmoi` to use `age` with a local identity file only when the
-   boolean `[data] legacyAge = true` is enabled.
-2. `home/chezmoi-crypto-key.txt.age`
-   Stores a passphrase-protected bootstrap copy of the `age` identity.
-3. `home/.chezmoiscripts/*/run_once_before_01-decrypt-private-key.*`
-   Restores the local identity file only when legacy age support is enabled.
-   Disabled scripts do not prompt for a passphrase.
-
-This setup only matters if encrypted files are added back to the repo with `chezmoi add --encrypt`.
-
-To opt in, run `chezmoi edit-config` and set `legacyAge = true` in the existing
-`[data]` section (use a boolean, not a quoted string). Then run `chezmoi init`
-without `--apply` to regenerate the encryption configuration and review it before
-applying. Set it to `false` and run `chezmoi init` again to disable legacy support.
-Existing installations can also run `chezmoi init` to remove the old unconditional
-age settings. Neither disabling the feature nor regenerating config deletes an
-existing identity file.
-
-### Historical Workflow
-
-The old workflow was:
-
-1. Generate an `age` private key for `chezmoi` secret encryption.
-2. Save an encrypted bootstrap copy of that key in the repo.
-3. Use bootstrap scripts to restore the key on a new machine.
-4. Add encrypted files with `chezmoi add --encrypt {file}`.
-
-The bootstrap remains available for explicit opt-in; it is not needed for any
-currently checked-in configuration. Keep new secrets in an appropriate secret
-manager unless there is a specific need for encrypted repository files.
+If an older installation enabled the retired age bootstrap, run `chezmoi init`
+without `--apply` to regenerate the local config and review it before applying.
+This does not remove an existing local identity file.

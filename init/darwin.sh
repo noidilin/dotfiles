@@ -97,7 +97,7 @@ echo -e "${WHITE}═════════════════════
 echo ""
 echo -e "${GRAY}This script will automate the following:${RESET}"
 echo -e "${GRAY}  • Install Homebrew package manager${RESET}"
-echo -e "${GRAY}  • Install bootstrap tools (git, chezmoi, age)${RESET}"
+echo -e "${GRAY}  • Install bootstrap tools (git, chezmoi)${RESET}"
 echo -e "${GRAY}  • Install 1Password apps (desktop + CLI)${RESET}"
 echo -e "${GRAY}  • Run chezmoi init with dotfiles repo${RESET}"
 echo -e "${GRAY}  • Install Fcitx5-Rime input method${RESET}"
@@ -131,7 +131,6 @@ manual_step "Prerequisites Check" \
 	"" \
 	"  ${WHITE}✓ macOS with internet access${RESET}" \
 	"  ${WHITE}✓ GitHub connectivity${RESET}" \
-	"  ${WHITE}✓ Age passphrase only if explicitly enabling legacy age support${RESET}" \
 	"" \
 	"Note: You will need to complete these steps manually:" \
 	"  • 1Password sign-in and SSH agent setup"
@@ -172,7 +171,7 @@ fi
 print_success "Homebrew updated successfully"
 
 print_step "Installing bootstrap packages..."
-PACKAGES=("git" "chezmoi" "age")
+PACKAGES=("git" "chezmoi")
 
 for pkg in "${PACKAGES[@]}"; do
 	if brew list "$pkg" &>/dev/null; then
@@ -355,7 +354,7 @@ echo -e "${WHITE}Your dotfiles have been applied successfully.${RESET}"
 echo ""
 echo -e "What happened:"
 echo -e "  ${GRAY}✓ Homebrew package manager installed${RESET}"
-echo -e "  ${GRAY}✓ Bootstrap tools installed (git, nushell, chezmoi, age)${RESET}"
+echo -e "  ${GRAY}✓ Bootstrap tools installed (git, nushell, chezmoi)${RESET}"
 echo -e "  ${GRAY}✓ 1Password apps installed and configured${RESET}"
 echo -e "  ${GRAY}✓ Dotfiles applied via chezmoi${RESET}"
 echo -e "  ${GRAY}✓ Fcitx5-Rime input method installed${RESET}"

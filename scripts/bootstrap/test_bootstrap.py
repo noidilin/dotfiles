@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -179,80 +180,37 @@ sys.exit(18 if mode == 'short' else 22 if mode == 'error' else 0)
                 self.assert_no_temps()
 
 
-@unittest.skipUnless(shutil.which("chezmoi"), "chezmoi unavailable")
-class LegacyAgeTemplateTests(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.directory = Path(self.temp.name)
-        self.config = self.directory / "chezmoi.toml"
-        self.config.write_text("")
+@unittest.skipUnless(shutil.which("chezmoi") and shutil.which("git"), "chezmoi and git required")
+class ConfigMigrationTests(unittest.TestCase):
+    def test_scratch_init_drops_legacy_age_config_but_preserves_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source"
+            (source / ".chezmoidata").mkdir(parents=True)
+            shutil.copy(ROOT / "home/.chezmoi.toml.tmpl", source / ".chezmoi.toml.tmpl")
+            shutil.copy(ROOT / "home/.chezmoidata/env.yml", source / ".chezmoidata/env.yml")
+            subprocess.run(["git", "init", "--quiet", str(source)], check=True,
+                           capture_output=True, timeout=10)
 
-    def render(self, path, data):
-        return subprocess.run(["chezmoi", "--config", str(self.config), "--source", str(ROOT),
-                               "--destination", str(self.directory / "home"),
-                               "--cache", str(self.directory / "cache"),
-                               "--persistent-state", str(self.directory / "state.boltdb"),
-                               "--override-data", json.dumps(data), "execute-template", "--file", str(path)],
-                              text=True, capture_output=True, timeout=15)
-
-    def templates(self):
-        yield ROOT / "home/.chezmoi.toml.tmpl", "darwin"
-        for platform, os_name, extension in (("arch", "linux", "sh"), ("darwin", "darwin", "sh"),
-                                              ("windows", "windows", "ps1")):
-            yield ROOT / f"home/.chezmoiscripts/{platform}/run_once_before_01-decrypt-private-key.{extension}.tmpl", os_name
-
-    def test_config_and_decrypt_scripts_default_disabled_and_opt_in(self):
-        for path, os_name in self.templates():
-            for setting in (None, False, True):
-                with self.subTest(path=path.name, platform=os_name, setting=setting):
-                    data = {"chezmoi": {"os": os_name}}
-                    if setting is not None:
-                        data["legacyAge"] = setting
-                    result = self.render(path, data)
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    if path.name == ".chezmoi.toml.tmpl":
-                        self.assertEqual('encryption = "age"' in result.stdout, setting is True)
-                        self.assertEqual("[age]" in result.stdout, setting is True)
-                        self.assertIn(f"legacyAge = {str(setting is True).lower()}", result.stdout)
-                    else:
-                        self.assertEqual("chezmoi age decrypt" in result.stdout, setting is True)
-
-    @unittest.skipUnless(shutil.which("git"), "git unavailable")
-    def test_config_edit_then_scratch_init_preserves_explicit_opt_in(self):
-        # Only the config template and env data exist in this throwaway repo:
-        # no apply, bootstrap scripts, credentials, or live config/state access.
-        source = self.directory / "source"
-        (source / ".chezmoidata").mkdir(parents=True)
-        shutil.copy(ROOT / "home/.chezmoi.toml.tmpl", source / ".chezmoi.toml.tmpl")
-        shutil.copy(ROOT / "home/.chezmoidata/env.yml", source / ".chezmoidata/env.yml")
-        subprocess.run(["git", "init", "--quiet", str(source)], check=True,
-                       capture_output=True, timeout=10)
-        home = self.directory / "home"
-        home.mkdir()
-        for enabled in (True, False, True):
-            self.config.write_text(f"[data]\nlegacyAge = {str(enabled).lower()}\n")
-            result = subprocess.run(["chezmoi", "--config", str(self.config), "--source", str(source),
-                                     "--destination", str(home), "--cache", str(self.directory / "cache"),
-                                     "--persistent-state", str(self.directory / "state.boltdb"),
+            home = root / "home"
+            identity = home / ".config/chezmoi/.chezmoi-crypto-key.txt"
+            identity.parent.mkdir(parents=True)
+            identity.write_text("test identity, not a real key")
+            config = root / "chezmoi.toml"
+            config.write_text(
+                f'encryption = "age"\n[age]\nidentity = {json.dumps(str(identity))}\n'
+                '[data]\nlegacyAge = true\n'
+            )
+            result = subprocess.run(["chezmoi", "--config", str(config), "--source", str(source),
+                                     "--destination", str(home), "--cache", str(root / "cache"),
+                                     "--persistent-state", str(root / "state.boltdb"),
                                      "--no-tty", "init"], text=True, capture_output=True, timeout=15)
             self.assertEqual(result.returncode, 0, result.stderr)
-            rendered = self.config.read_text()
-            self.assertEqual('encryption = "age"' in rendered, enabled)
-            self.assertEqual("[age]" in rendered, enabled)
-            self.assertIn(f"legacyAge = {str(enabled).lower()}", rendered)
-
-    def test_string_false_is_rejected_not_treated_as_true(self):
-        for path, os_name in self.templates():
-            result = self.render(path, {"legacyAge": "false", "chezmoi": {"os": os_name}})
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("legacyAge must be a boolean", result.stderr)
-
-    def test_enabled_scripts_still_obey_os_gate(self):
-        for path, _ in list(self.templates())[1:]:
-            result = self.render(path, {"legacyAge": True, "chezmoi": {"os": "other"}})
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertNotIn("chezmoi age decrypt", result.stdout)
+            rendered = tomllib.loads(config.read_text())
+            self.assertNotIn("encryption", rendered)
+            self.assertNotIn("age", rendered)
+            self.assertNotIn("legacyAge", rendered["data"])
+            self.assertEqual(identity.read_text(), "test identity, not a real key")
 
 
 @unittest.skipUnless(shutil.which("pwsh"), "PowerShell unavailable; run on Windows CI")

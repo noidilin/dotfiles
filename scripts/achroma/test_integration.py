@@ -131,15 +131,36 @@ Path(os.environ['CAPTURE']).write_text(json.dumps(sys.argv[1:]))
         self.assertNotIn('USERPROFILE', output)
         self.assertNotIn('build.py', output)
 
+    def test_carapace_styles_follow_current_variant(self):
+        source = self.source / 'dot_config/carapace'
+        source.mkdir()
+        shutil.copyfile(ROOT / 'home/dot_config/carapace/symlink_styles.json',
+                        source / 'symlink_styles.json')
+        config = self.destination / '.config'
+        achroma = config / 'achroma'
+        styles = config / 'carapace/styles.json'
+        variants = [achroma / 'variants' / name / 'carapace.json' for name in ('dark', 'light')]
+        for path in (styles, *variants):
+            path.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([*self.command, 'apply', '--exclude=scripts', str(styles),
+                        *map(str, variants)], check=True)
+
+        current = achroma / 'current'
+        self.assertTrue(styles.is_symlink())
+        for variant in variants:
+            with self.subTest(variant=variant.parent.name):
+                current.symlink_to(variant.parent.relative_to(achroma), target_is_directory=True)
+                self.assertEqual(styles.resolve(strict=True), variant.resolve())
+                self.assertEqual(json.loads(styles.read_text()), json.loads(variant.read_text()))
+                current.unlink()
+
     @unittest.skipUnless(shutil.which('nu'), 'Nushell required for shell checks')
-    def test_nushell_commands_parse_and_migrations_are_explicit(self):
+    def test_nushell_stylus_commands_load(self):
         path = ROOT / 'home/dot_config/nushell/autoload/commands/colors.nu'
-        result = subprocess.run(['nu', '--no-config-file', '-c', f'source "{path}"; stylus-build'],
-                                capture_output=True, text=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('Local generation moved', result.stderr)
-        self.assertEqual((FIXTURES / 'legacy-style-carapace.nu').read_text(),
-                         path.read_text()[path.read_text().index('def style-carapace'):])
+        command = (f'source "{path}"; scope commands | where name =~ "^(stylus-|style-carapace$)"'
+                   ' | get name | sort | to json')
+        result = subprocess.check_output(['nu', '--no-config-file', '-c', command])
+        self.assertEqual(json.loads(result), ['stylus-check', 'stylus-examine', 'stylus-repair', 'stylus-run'])
 
 
 if __name__ == '__main__':

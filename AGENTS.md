@@ -4,7 +4,7 @@
 
 - A chezmoi-managed dotfiles repo that supports windows, arch WSL2, arch linux, macOS
 - Config files are in `home/dot_config/`
-  - Legacy `age` encryption is opt-in via boolean `data.legacyAge`; there are currently no repo-managed encrypted secrets
+  - There are no repo-managed encrypted secrets; keep identities and recovery copies outside the repository
   - Historical project databases and installer archives belong in `archive/`, outside the `home/` source root; never add runtime backups to applied configuration
   - Platform-specific files are filtered via `home/.chezmoiignore`
 - Nushell (nu) is primary shell on all platforms

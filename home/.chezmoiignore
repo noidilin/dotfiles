@@ -19,7 +19,6 @@ history.txt
 .config/achroma/__pycache__/**
 
 .config/chezmoi/**
-chezmoi-crypto-key.txt.age
 
 .config/opencode/bun.lock
 .config/opencode/package.json
@@ -65,7 +64,6 @@ scoop/
 .config/cursor/
 .config/flow-launcher/
 .config/pwsh/
-.config/setup-win/
 .config/winterm/
 FlexASIO.toml
 .wslconfig

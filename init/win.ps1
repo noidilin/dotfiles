@@ -138,7 +138,7 @@ Write-Host "This script will automate the following:" -ForegroundColor DarkGray
 Write-Host "  • Set execution policy" -ForegroundColor DarkGray
 Write-Host "  • Install Scoop package manager" -ForegroundColor DarkGray
 Write-Host "  • Add Scoop buckets (extras, nerd-fonts, wezterm-alt-icon)" -ForegroundColor DarkGray
-Write-Host "  • Install bootstrap tools (chezmoi, age, gsudo)" -ForegroundColor DarkGray
+Write-Host "  • Install bootstrap tools (chezmoi, gsudo)" -ForegroundColor DarkGray
 Write-Host "  • Enable Developer Mode (via registry)" -ForegroundColor DarkGray
 Write-Host "  • Install 1Password apps" -ForegroundColor DarkGray
 Write-Host "  • Run chezmoi init with dotfiles repo" -ForegroundColor DarkGray
@@ -150,7 +150,6 @@ Write-ManualStep "Prerequisites Check" @(
   "",
   "  ✓ Windows 10/11 with PowerShell 5.1+",
   "  ✓ Internet access and GitHub connectivity",
-  "  ✓ Age passphrase only if explicitly enabling legacy age support",
   "",
   "Note: Some steps will require manual configuration:",
   "  • 1Password sign-in and SSH agent setup",
@@ -228,7 +227,7 @@ foreach ($bucket in $buckets)
 }
 
 Write-Step "Installing bootstrap tools..."
-$tools = @("chezmoi", "age", "gsudo")
+$tools = @("chezmoi", "gsudo")
 
 foreach ($tool in $tools)
 {
@@ -436,7 +435,7 @@ Write-Host "What happened:"
 Write-Host "  ✓ Execution policy set to RemoteSigned" -ForegroundColor DarkGray
 Write-Host "  ✓ Scoop package manager installed" -ForegroundColor DarkGray
 Write-Host "  ✓ Scoop buckets added (extras, nerd-fonts, wezterm-alt-icon)" -ForegroundColor DarkGray
-Write-Host "  ✓ Bootstrap tools installed (chezmoi, age, gsudo)" -ForegroundColor DarkGray
+Write-Host "  ✓ Bootstrap tools installed (chezmoi, gsudo)" -ForegroundColor DarkGray
 Write-Host "  ✓ Developer Mode enabled" -ForegroundColor DarkGray
 Write-Host "  ✓ 1Password apps installed and configured" -ForegroundColor DarkGray
 Write-Host "  ✓ Symlink privileges granted" -ForegroundColor DarkGray

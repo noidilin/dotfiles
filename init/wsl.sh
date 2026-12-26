@@ -42,7 +42,7 @@ echo ""
 echo -e "${GRAY}This script will automate the following:${RESET}"
 echo -e "${GRAY}  • Verify 1Password access via Windows interop${RESET}"
 echo -e "${GRAY}  • Update system packages${RESET}"
-echo -e "${GRAY}  • Install bootstrap tools (git, base-devel, openssh, chezmoi, age)${RESET}"
+echo -e "${GRAY}  • Install bootstrap tools (git, base-devel, openssh, chezmoi)${RESET}"
 echo -e "${GRAY}  • Install yay AUR helper${RESET}"
 echo -e "${GRAY}  • Run chezmoi init with dotfiles repo${RESET}"
 echo ""
@@ -87,7 +87,7 @@ fi
 print_success "System packages updated"
 
 print_step "Installing bootstrap packages..."
-PACKAGES=("git" "base-devel" "openssh" "chezmoi" "age")
+PACKAGES=("git" "base-devel" "openssh" "chezmoi")
 
 if ! sudo pacman -S --needed --noconfirm "${PACKAGES[@]}"; then
 	stop_on_error "Failed to install bootstrap packages" "Check pacman configuration"
@@ -165,7 +165,7 @@ echo ""
 echo -e "What happened:"
 echo -e "  ${GRAY}✓ 1Password CLI access verified${RESET}"
 echo -e "  ${GRAY}✓ System packages updated${RESET}"
-echo -e "  ${GRAY}✓ Bootstrap tools installed (git, openssh, chezmoi, age)${RESET}"
+echo -e "  ${GRAY}✓ Bootstrap tools installed (git, openssh, chezmoi)${RESET}"
 echo -e "  ${GRAY}✓ yay AUR helper installed${RESET}"
 echo ""
 echo -e "Next steps:"

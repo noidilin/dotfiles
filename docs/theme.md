@@ -122,8 +122,6 @@ exceptions include:
 - Fixed colors in `jj/config.toml.tmpl`, Zsh syntax highlighting in
   `zsh/integrations.zsh`, Nushell `config/menus.nu`, OpenCode agent colors and
   GlazeWM borders. They are not selector consumers.
-- `style-carapace` still writes its original fixed dark colors into app state;
-  invoking it can modify a pointer-selected variant. It is not a provider adapter.
 - Legacy Blender and ShareX assets, Firefox/browser extension exports and other
   fixed external application settings.
 - Neovim and WezTerm palettes in their separate repositories; changing this
