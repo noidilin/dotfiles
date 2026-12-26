@@ -20,6 +20,7 @@ personal = [
   "grilling",
   "handoff",
   "linear-pm",
+  "no-comments",
   "ste",
   "teach",
   "tuxedo",
@@ -77,13 +78,8 @@ kiro    = ["aws", "aws-extra"]
 claude  = ["aws-extra"]
 plugins = ["aws-core@claude-plugins-official"]
 
-[profiles.dotfiles]
-agents = ["no-comments"]
-claude = ["no-comments"]
-
 [projects]
 "~/hub/metaage/ase"     = "aws"
 "~/hub/metaage/dfi"     = "aws"
 "~/hub/metaage/raydium" = "aws"
 "~/hub/metaage/tasa"    = "aws"
-"~/.local/share/chezmoi" = "dotfiles"

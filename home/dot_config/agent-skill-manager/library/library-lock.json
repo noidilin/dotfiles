@@ -336,11 +336,11 @@
       "version": "0.0.0",
       "source": "github:noidilin/skills",
       "sourceType": "github",
-      "commitHash": "e52b7aeb49d25d6eae5bfdcb087b66705c2af47c",
+      "commitHash": "ab22ec66eb8f3bc37de968d94831525521f96367",
       "ref": "main",
       "skillPath": "skills/no-comments",
       "libraryPath": "/Users/noid/.config/agent-skill-manager/library/skills/no-comments",
-      "installedAt": "2026-10-25T16:47:35.126Z"
+      "installedAt": "2026-12-26T13:39:17.332Z"
     },
     "deslop": {
       "name": "deslop",
