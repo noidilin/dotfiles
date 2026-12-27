@@ -213,7 +213,7 @@ class ConfigMigrationTests(unittest.TestCase):
             self.assertEqual(identity.read_text(), "test identity, not a real key")
 
 
-@unittest.skipUnless(shutil.which("pwsh"), "PowerShell unavailable; run on Windows CI")
+@unittest.skipUnless(shutil.which("pwsh"), "PowerShell unavailable")
 class WindowsBootstrapTests(unittest.TestCase):
     def test_offline_model_and_authentication(self):
         text = (ROOT / "init/win.ps1").read_text()
@@ -263,18 +263,33 @@ function Invoke-WebRequest {
   } finally { $stream.Dispose() }
   if ($script:mode -eq 'error') { throw 'simulated transfer error' }
   $length = if ($script:mode -eq 'short') { 199229441 } else { 199229440 }
-  return @{ Headers = @{ 'Content-Length' = "$length" } }
+  $headers = @{}
+  switch ($script:headerShape) {
+    'scalar' { $headers['Content-Length'] = "$length" }
+    'array' { $headers['Content-Length'] = [string[]]@("$length") }
+  }
+  return @{ Headers = $headers }
 }
-foreach ($mode in @('error', 'short', 'valid')) {
-  $script:mode = $mode
-  [System.IO.File]::WriteAllText($model, 'old invalid model')
-  $failed = $false
-  try { Save-RimeModel -Path $model -Uri 'https://example.invalid/model' } catch { $failed = $true }
-  Assert ($failed -eq ($mode -ne 'valid')) 'transfer error or length mismatch must fail'
-  if ($failed) { Assert ([System.IO.File]::ReadAllText($model) -eq 'old invalid model') 'preserve destination' }
-  Assert (@(Get-ChildItem "$model.tmp.*").Count -eq 0) 'temporary files must be cleaned'
+foreach ($headerShape in @('scalar', 'array', 'absent')) {
+  $modes = if ($headerShape -eq 'absent') { 'valid' } else { 'error', 'short', 'valid' }
+  foreach ($mode in $modes) {
+    [System.IO.File]::WriteAllText($model, 'old invalid model')
+    $expectedError = switch ($mode) {
+      'error' { 'simulated transfer error' }
+      'short' { 'Downloaded Rime model does not match Content-Length' }
+    }
+    if ($expectedError) {
+      $actualError = $null
+      try { Save-RimeModel -Path $model -Uri 'https://example.invalid/model' } catch { $actualError = $_.Exception.Message }
+      Assert ($actualError -eq $expectedError) "$headerShape/$mode expected '$expectedError', got '$actualError'"
+      Assert ([System.IO.File]::ReadAllText($model) -eq 'old invalid model') 'preserve destination'
+    } else {
+      Save-RimeModel -Path $model -Uri 'https://example.invalid/model'
+      Assert (Test-RimeModel $model) 'published model must validate'
+    }
+    Assert (@(Get-ChildItem "$model.tmp.*").Count -eq 0) 'temporary files must be cleaned'
+  }
 }
-Assert (Test-RimeModel $model) 'published model must validate'
 $script:mode = 'error'
 Save-RimeModel -Path $model -Uri 'https://example.invalid/model'
 Remove-Item $model

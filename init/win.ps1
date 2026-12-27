@@ -103,7 +103,8 @@ function Save-RimeModel
   {
     # PassThru exposes the advertised length so a short response is rejected.
     $response = Invoke-WebRequest -Uri $Uri -OutFile $tempFile -UseBasicParsing -PassThru -ErrorAction Stop
-    $contentLength = $response.Headers['Content-Length']
+    # Windows PowerShell returns a string; PowerShell 7 returns an array.
+    $contentLength = @($response.Headers['Content-Length'])[0]
     if ($null -ne $contentLength -and [long]$contentLength -ge 0 -and
         (Get-Item -LiteralPath $tempFile).Length -ne [long]$contentLength)
     {
@@ -115,7 +116,7 @@ function Save-RimeModel
     }
     if ([System.IO.File]::Exists($Path))
     {
-      [System.IO.File]::Replace($tempFile, $Path, $null)
+      [System.IO.File]::Replace($tempFile, $Path, [NullString]::Value)
     } else
     {
       [System.IO.File]::Move($tempFile, $Path)
